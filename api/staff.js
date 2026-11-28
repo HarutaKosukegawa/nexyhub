@@ -41,10 +41,11 @@ async function getStore() {
     // 同じ処理の中で書いた直後に読むと、保存先の反映待ちで古い内容が返ることがある。
     // 直前に自分で書いた内容は手元の控えを使う（10秒だけ）
     // 保存先の読み込み回数を減らすため、読んだ内容と書いた内容は20秒だけ手元で使い回す（写真も同じ）
-    async read(k) {
+    async read(k, { cdn = false } = {}) {
       const c = mem.get(k);
       if (c && Date.now() - c.at < 20000) return c.body === null ? null : { body: c.body, etag: c.etag };
-      const r = await blob.get(k, { access: "private", useCache: false }).catch((e) => { if (e instanceof blob.BlobNotFoundError) return null; throw e; });
+      // 写真のように書き換えるとURLの版が変わるものは、保存先のCDNキャッシュから読む（回数に数えられない）
+      const r = await blob.get(k, cdn ? { access: "private" } : { access: "private", useCache: false }).catch((e) => { if (e instanceof blob.BlobNotFoundError) return null; throw e; });
       if (!r || r.statusCode !== 200) { mem.set(k, { body: null, at: Date.now() }); return null; }
       const out = { body: Buffer.from(await new Response(r.stream).arrayBuffer()), etag: r.blob.etag };
       if (mem.size > 400) mem.clear();
@@ -530,9 +531,11 @@ async function route(req) {
     if (a === "photo") {
       const m = roster.members[url.searchParams.get("id") || ""];
       if (!m || (m.status !== "confirmed" && v.k !== "rep")) return err("見つかりません", 404);
-      const f = await s.read(`staff/photos/${m.id}.jpg`);
+      // 2分以内に変えた写真は最新を読む（CDNに古い写真が残っている間）。それ以外はCDNから
+      const recent = !!m.photoAt && Date.now() - m.photoAt < 120000;
+      const f = await s.read(`staff/photos/${m.id}.jpg`, { cdn: !recent });
       if (!f) return err("見つかりません", 404);
-      return new Response(f.body, { headers: { "content-type": "image/jpeg", "cache-control": "private, max-age=2592000, immutable" } });
+      return new Response(f.body, { headers: { "content-type": "image/jpeg", "cache-control": recent ? "private, max-age=60" : "private, max-age=2592000, immutable" } });
     }
     if (a === "settings") return json({ ...(await readJSON(SETTINGS, EMPTY_SETTINGS)), aiReady: !!process.env.ANTHROPIC_API_KEY });
     if (a === "page") {
@@ -626,7 +629,7 @@ async function route(req) {
       m.name = name; m.kana = str(b.kana, 30); m.kanaOk = !!m.kana; m.nick = str(b.nick, 20);
       // チームは本人が選ぶ（メンバーだけ）。統括・サブ統括・代表のチームは代表が決める
       if (b.team !== undefined && m.role === "メンバー" && TEAMS.includes(b.team) && b.team !== "hq") { m.team = b.team; m.teamSet = true; }
-      if (photo !== null) m.pv = photo.length ? (m.pv || 0) + 1 : 0;
+      if (photo !== null) { m.pv = photo.length ? (m.pv || 0) + 1 : 0; m.photoAt = Date.now(); }
       m.updated = Date.now();
     }, EMPTY_ROSTER);
     return json({ ok: true, member: r.members[v.id] ? viewRoster(v, { members: { [v.id]: r.members[v.id] } })[0] : null });

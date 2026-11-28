@@ -2561,7 +2561,7 @@ function inAppBanner(){const ua=navigator.userAgent;const line=/ Line\//i.test(u
   document.querySelector(".top").after(b)}
 
 /* ---------- data loading ---------- */
-async function loadPeople(){try{const j=await api("people");peopleCount=j.count;if(j.locked){people=[];lockWants=j.wants||[]}else{people=j.people||[]}
+async function loadPeople(){try{const j=await api(meP||isAdmin?"people":"people&g=1");peopleCount=j.count;if(j.locked){people=[];lockWants=j.wants||[]}else{people=j.people||[]}
   if(meP){const f=people.find(p=>p.id===meP.id);if(f)meP=f}peopleState="ready"}catch(e){if(!people.length)peopleState="off"}
   const lk="r"+isMember();if(lk!==window.__lk&&tab==="people"){window.__lk=lk;render()}else{window.__lk=lk;renderMain()}}
 async function loadNotices(){try{const j=await api("notices");applyNotices(j.notices)}catch(e){}}

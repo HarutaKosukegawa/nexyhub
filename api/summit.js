@@ -47,10 +47,17 @@ async function getStore() {
   }
   const blob = await import("@vercel/blob");
   const ready = !!(process.env.BLOB_READ_WRITE_TOKEN || process.env.BLOB_STORE_ID);
+  // 読み込み回数（Blob の Simple Operations）を減らすしくみ
+  // ・自分で書いた内容は手元に控え、すぐの読み直しは保存先に行かない
+  // ・誰でも見られる情報（お知らせ・参加者一覧・写真）は、保存先のCDNキャッシュ（最大60秒）から読む。キャッシュから読んだ分は回数に数えられない
+  // ・書き換えるときだけ、キャッシュを通さず最新を読む
+  const mine = new Map();
   store = {
     ready,
-    async read(key) {
-      const r = await blob.get(key, { access: "private", useCache: false }).catch((e) => {
+    async read(key, { cdn = false } = {}) {
+      const c = mine.get(key);
+      if (c && Date.now() - c.at < 30000) return { body: c.body, etag: c.etag, contentType: c.contentType };
+      const r = await blob.get(key, cdn ? { access: "private" } : { access: "private", useCache: false }).catch((e) => {
         if (e instanceof blob.BlobNotFoundError) return null;
         throw e;
       });
@@ -61,12 +68,17 @@ async function getStore() {
     async write(key, body, { ifMatch, contentType } = {}) {
       const opt = { access: "private", addRandomSuffix: false, allowOverwrite: true, contentType: contentType || "application/json", cacheControlMaxAge: 60 };
       if (ifMatch) opt.ifMatch = ifMatch;
-      try { await blob.put(key, body, opt); } catch (e) {
+      try {
+        const r = await blob.put(key, body, opt);
+        if (mine.size > 300) mine.clear();
+        mine.set(key, { body: Buffer.isBuffer(body) ? body : Buffer.from(body), etag: r && r.etag, contentType: opt.contentType, at: Date.now() });
+      } catch (e) {
+        mine.delete(key);
         if (e instanceof blob.BlobPreconditionFailedError) { const x = new Error("precondition"); x.precondition = true; throw x; }
         throw e;
       }
     },
-    async del(key) { try { await blob.del(key); } catch {} },
+    async del(key) { mine.delete(key); try { await blob.del(key); } catch {} },
   };
   return store;
 }
@@ -74,30 +86,32 @@ async function getStore() {
 // JSONファイルを楽観ロックで更新する（同時に書き込まれても取りこぼさない）
 async function updateJSON(key, fn, empty) {
   const s = await getStore();
-  for (let i = 0; i < 6; i++) {
+  for (let i = 0; i < 4; i++) {
     const cur = await s.read(key);
     const data = cur ? JSON.parse(cur.body.toString("utf8")) : structuredClone(empty);
     const out = fn(data);
     if (out === false) return data; // 変更なし
     const body = JSON.stringify(data);
+    // 保存先で読んだETagは条件付き書き込みに合わないことがあるため、最後の1回は上書きで保存して止めない
     try {
-      await s.write(key, body, { ifMatch: cur ? cur.etag : undefined });
-      cache.delete(key);
+      await s.write(key, body, { ifMatch: cur && i < 3 ? cur.etag : undefined });
+      cache.set(key, { t: Date.now(), v: data });
       return data;
     } catch (e) {
       if (!e.precondition) throw e;
-      await new Promise((r) => setTimeout(r, 40 + Math.random() * 120));
+      console.warn("summit retry", key, i);
+      await new Promise((r) => setTimeout(r, 60 * 2 ** i + Math.random() * 80));
     }
   }
   throw new Error("busy");
 }
 
 const cache = new Map(); // 同じ関数インスタンス内で数秒だけ使い回し、保存先への読み込み回数を減らす
-async function readJSON(key, empty, ttl = 30000) { // 保存先の読み込み回数を減らすため30秒使い回す（自分で書いたら消す）
+async function readJSON(key, empty, ttl = 30000, cdn = true) { // 保存先の読み込み回数を減らすため30秒使い回す。ttl=0のときは最新を読む
   const c = cache.get(key);
   if (c && Date.now() - c.t < ttl) return c.v;
   const s = await getStore();
-  const cur = await s.read(key);
+  const cur = await s.read(key, { cdn: cdn && ttl > 0 });
   const v = cur ? JSON.parse(cur.body.toString("utf8")) : structuredClone(empty);
   cache.set(key, { t: Date.now(), v });
   return v;
@@ -221,30 +235,35 @@ async function route(req) {
 
   if (req.method === "GET") {
     if (a === "me") {
-      const db = await readJSON(PEOPLE, EMPTY_PEOPLE, 10000);
+      const db = id ? await readJSON(PEOPLE, EMPTY_PEOPLE, 10000, false) : await readJSON(PEOPLE, EMPTY_PEOPLE); // 登録済みの人は自分の登録がすぐ反映されるよう最新を、まだの人はCDNから
       const mine = id && db.people[id] ? publicPerson(id, db.people[id]) : null;
       let prefs = null;
       if (mine) { const r = await s.read(`prefs/${id}.json`); prefs = r ? JSON.parse(r.body.toString("utf8")) : null; }
       return json({ me: mine, code: mine ? fmtCode(code) : null, prefs, role: admin ? "admin" : mine ? "member" : "guest", staff, count: Object.keys(db.people).length });
     }
     if (a === "people") {
-      const db = await readJSON(PEOPLE, EMPTY_PEOPLE);
+      let db = await readJSON(PEOPLE, EMPTY_PEOPLE);
+      if (id && !db.people[id] && url.searchParams.get("g") !== "1") db = await readJSON(PEOPLE, EMPTY_PEOPLE, 0); // 登録したばかりの人
       const member = admin || (id && db.people[id]);
       const count = Object.keys(db.people).length;
-      if (!member) {
+      if (!member || url.searchParams.get("g") === "1") {
         const wants = Object.values(db.people).map((p) => p.want).filter((w) => w && w.length <= 14).slice(0, 16);
-        return json({ locked: true, count, wants });
+        // まだ登録していない人向け（g=1）は誰が見ても同じ内容なので、CDNに60秒置く
+        return json({ locked: true, count, wants }, 200, url.searchParams.get("g") === "1" ? { "cache-control": "public, max-age=0, s-maxage=60, stale-while-revalidate=600" } : {});
       }
       const list = Object.entries(db.people).map(([k, p]) => publicPerson(k, p)).sort((x, y) => (y.updatedAt || 0) - (x.updatedAt || 0));
       return json({ locked: false, count, people: list });
     }
     if (a === "photo") {
       const pid = (url.searchParams.get("id") || "").replace(/[^a-f0-9]/g, "").slice(0, 24);
-      const db = await readJSON(PEOPLE, EMPTY_PEOPLE);
+      let db = await readJSON(PEOPLE, EMPTY_PEOPLE);
+      if (!admin && id && !db.people[id]) db = await readJSON(PEOPLE, EMPTY_PEOPLE, 0); // 登録したばかりの人
       if (!(admin || (id && db.people[id]))) return new Response("", { status: 403 });
-      const r = await s.read(`photos/${pid}.jpg`);
+      // 写真は変えると pv（時刻）が変わる。2分以内に変えた写真は最新を読み、それ以外は保存先のCDNから読む
+      const pv = (db.people[pid] && db.people[pid].pv) || 0, recent = Date.now() - pv < 120000;
+      const r = await s.read(`photos/${pid}.jpg`, { cdn: !recent });
       if (!r) return new Response("", { status: 404 });
-      return new Response(r.body, { headers: { "content-type": "image/jpeg", "cache-control": "private, max-age=2592000, immutable", "x-content-type-options": "nosniff" } });
+      return new Response(r.body, { headers: { "content-type": "image/jpeg", "cache-control": recent ? "private, max-age=60" : "private, max-age=2592000, immutable", "x-content-type-options": "nosniff" } });
     }
     if (a === "notices") {
       const n = await readJSON(NOTICES, EMPTY_NOTICES, 60000);
