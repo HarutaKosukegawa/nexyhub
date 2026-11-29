@@ -229,6 +229,11 @@ h1, h2, h3 { font-feature-settings: "palt"; }
 .t-partner .sp-logos { grid-template-columns: minmax(0, 360px); }
 .t-partner .sp-logo { height: 110px; padding: 14px 20px; }
 .t-partner .sp-logo img { max-height: 80px; }
+.t-partner .sp-logo:has(.lg-pend) { border: 2px dashed var(--orange); background: var(--orange-tint); padding: 10px; }
+.lg-pend { display: grid; place-items: center; gap: 2px; text-align: center; width: 100%; }
+.lg-pend i { font-style: normal; font-family: Inter, sans-serif; font-size: 22px; font-weight: 900; letter-spacing: .25em; color: var(--orange); line-height: 1; }
+.lg-pend b { font-size: 14px; font-weight: 900; color: var(--navy); }
+.lg-pend small { font-size: 11px; font-weight: 700; color: var(--ink-muted); }
 .lg-txt { display: block; text-align: center; font-size: 18px; font-weight: 900; color: var(--navy); line-height: 1.35; }
 .lg-txt small { display: block; font-size: 11px; font-weight: 700; color: var(--ink-muted); letter-spacing: .08em; }
 @media (max-width: 640px) { .t-partner .sp-logos { grid-template-columns: 1fr; } .t-partner .sp-logo { height: 88px; } }
@@ -1292,7 +1297,7 @@ window.SUMMIT = {
     { id: "bronze",   name: "ブロンズ",     en: "BRONZE",   count: 6, hero: false, foot: false, list: [] },
     // 協力団体：トビタテはロゴデータ提供前のため名前で表示。提供後に logo: "img/summit2027/partner_tobitate.png" を足す
     { id: "partner",  name: "協力団体",     en: "PARTNER",  count: 1, hero: false, foot: false, empty: "協力団体", list: [
-      { name: "トビタテ！留学JAPAN", org: "文部科学省" }
+      { name: "トビタテ！留学JAPAN", org: "文部科学省", pending: true }
     ] }
     // list の例：{ name: "株式会社〇〇", logo: "img/summit2027/sponsor_xxx.png", url: "https://..." }
   ],
@@ -1825,7 +1830,7 @@ window.SUMMIT = {
   })();
 
   // 協賛（区分ごとの枠・ファーストビュー・フッター）
-  function logoInner(x) { return x.logo ? '<img src="' + esc(x.logo) + '" alt="' + esc(x.name) + '" loading="lazy">' : (x.org ? '<span class="lg-txt"><small>' + esc(x.org) + '</small>' + esc(x.name) + '</span>' : esc(x.name)); }
+  function logoInner(x) { return x.logo ? '<img src="' + esc(x.logo) + '" alt="' + esc(x.name) + '" loading="lazy">' : (x.pending ? '<span class="lg-pend"><i>LOGO</i><b>ここにロゴが入ります</b><small>' + esc(x.name) + '（' + esc(x.org) + '）</small></span>' : x.org ? '<span class="lg-txt"><small>' + esc(x.org) + '</small>' + esc(x.name) + '</span>' : esc(x.name)); }
   var tiersHtml = '', heroHtml = '', footHtml = '';
   S.sponsors.forEach(function (t) {
     var logos = '';
