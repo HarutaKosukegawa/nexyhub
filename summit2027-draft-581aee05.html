@@ -224,6 +224,14 @@ h1, h2, h3 { font-feature-settings: "palt"; }
 .sp-tier.t-gold     { --tc: #D4AF37; --tb: #D4AF37; }
 .sp-tier.t-silver   { --tc: #C0C0C0; --tb: #C0C0C0; }
 .sp-tier.t-bronze   { --tc: #CD7F32; --tb: #CD7F32; }
+.sp-tier.t-partner { --tc: var(--navy); --tb: var(--navy-soft); margin-top: 30px; }
+.sp-tier.t-partner .sp-tier-h span { color: #fff; }
+.t-partner .sp-logos { grid-template-columns: minmax(0, 360px); }
+.t-partner .sp-logo { height: 110px; padding: 14px 20px; }
+.t-partner .sp-logo img { max-height: 80px; }
+.lg-txt { display: block; text-align: center; font-size: 18px; font-weight: 900; color: var(--navy); line-height: 1.35; }
+.lg-txt small { display: block; font-size: 11px; font-weight: 700; color: var(--ink-muted); letter-spacing: .08em; }
+@media (max-width: 640px) { .t-partner .sp-logos { grid-template-columns: 1fr; } .t-partner .sp-logo { height: 88px; } }
 .sp-tier.t-koen     { --tc: var(--navy); --tb: var(--navy-soft); margin-top: 30px; }
 .sp-tier.t-koen .sp-tier-h span { color: #fff; }
 .t-koen .sp-logos { grid-template-columns: repeat(5, 1fr); }
@@ -1282,8 +1290,9 @@ window.SUMMIT = {
     { id: "gold",     name: "ゴールド",     en: "GOLD",     count: 3, hero: false, foot: true,  list: [] },
     { id: "silver",   name: "シルバー",     en: "SILVER",   count: 4, hero: false, foot: false, list: [] },
     { id: "bronze",   name: "ブロンズ",     en: "BRONZE",   count: 6, hero: false, foot: false, list: [] },
-    { id: "koen",     name: "後援",         en: "SUPPORT",  count: 5, hero: false, foot: false, empty: "後援", list: [
-      { name: "大田区" }, { name: "大田区教育委員会" }, { name: "川崎市教育委員会" }, { name: "目黒区教育委員会" }, { name: "公益財団法人孫正義育英財団" }
+    // 協力団体：トビタテはロゴデータ提供前のため名前で表示。提供後に logo: "img/summit2027/partner_tobitate.png" を足す
+    { id: "partner",  name: "協力団体",     en: "PARTNER",  count: 1, hero: false, foot: false, empty: "協力団体", list: [
+      { name: "トビタテ！留学JAPAN", org: "文部科学省" }
     ] }
     // list の例：{ name: "株式会社〇〇", logo: "img/summit2027/sponsor_xxx.png", url: "https://..." }
   ],
@@ -1569,7 +1578,7 @@ window.SUMMIT = {
   <div class="wrap">
     <div class="head center">
       <span class="eyebrow c-teal">Sponsors</span>
-      <h2 class="h2">協賛・後援</h2>
+      <h2 class="h2">協賛・協力</h2>
       <p class="lead">NEXY SUMMIT 2027は、以下の企業・団体のご支援により開催します</p>
     </div>
     <div id="sponsorTiers"></div>
@@ -1816,7 +1825,7 @@ window.SUMMIT = {
   })();
 
   // 協賛（区分ごとの枠・ファーストビュー・フッター）
-  function logoInner(x) { return x.logo ? '<img src="' + esc(x.logo) + '" alt="' + esc(x.name) + '" loading="lazy">' : esc(x.name); }
+  function logoInner(x) { return x.logo ? '<img src="' + esc(x.logo) + '" alt="' + esc(x.name) + '" loading="lazy">' : (x.org ? '<span class="lg-txt"><small>' + esc(x.org) + '</small>' + esc(x.name) + '</span>' : esc(x.name)); }
   var tiersHtml = '', heroHtml = '', footHtml = '';
   S.sponsors.forEach(function (t) {
     var logos = '';
