@@ -247,7 +247,7 @@ function viewPage(v, m, page) {
 function viewRoster(v, roster) {
   return Object.values(roster.members)
     .filter((m) => v.k === "rep" || m.status === "confirmed")
-    .map((m) => ({ id: m.id, name: m.name, kana: m.kana || "", kanaOk: !!m.kanaOk, nick: m.nick || "", pv: m.pv || 0, team: m.team, teamSet: m.teamSet !== false, role: m.role, ret: !!m.ret, status: m.status,
+    .map((m) => ({ id: m.id, name: m.name, kana: m.kana || "", kanaOk: !!m.kanaOk, nick: m.nick || "", ig: m.ig || "", pv: m.pv || 0, team: m.team, teamSet: m.teamSet !== false, role: m.role, ret: !!m.ret, status: m.status,
       // ログインできているか：代表は全員分、統括・サブ統括は自分のチームの人の分だけ
       ...(v.k === "rep" || (v.k === "mgr" && m.team === v.team && m.teamSet !== false) ? { hasEmail: !!m.eh, hasPassword: !!m.pw } : {}) }));
 }
@@ -627,6 +627,8 @@ async function route(req) {
     const r = await updateJSON(ROSTER, (d) => {
       const m = d.members[v.id]; if (!m) return false;
       m.name = name; m.kana = str(b.kana, 30); m.kanaOk = !!m.kana; m.nick = str(b.nick, 20);
+      // Instagram のID（運営メンバーだけに見える）。@やURLで貼られても、IDだけにする
+      if (b.ig !== undefined) m.ig = String(b.ig || "").trim().replace(/^@/, "").replace(/^(https?:\/\/)?(www\.)?instagram\.com\//i, "").replace(/^@/, "").replace(/[/?#].*$/, "").replace(/[^A-Za-z0-9._]/g, "").slice(0, 30);
       // チームは本人が選ぶ（メンバーだけ）。統括・サブ統括・代表のチームは代表が決める
       if (b.team !== undefined && m.role === "メンバー" && TEAMS.includes(b.team) && b.team !== "hq") { m.team = b.team; m.teamSet = true; }
       if (photo !== null) { m.pv = photo.length ? (m.pv || 0) + 1 : 0; m.photoAt = Date.now(); }
