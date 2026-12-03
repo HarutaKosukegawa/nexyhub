@@ -100,6 +100,18 @@ const pageKey = (id) => `staff/pages/${id}.json`;
 const EMPTY_PAGE = { status: "pub", cert: { duty: "", items: [], result: "", comment: "", by: null }, consent: "unknown", f: {}, x: { skills: {} }, kw: [], gkw: [], thanks: [], excluded: [], updated: 0 };
 const isMgr = (r) => r === "統括" || r === "サブ統括";
 const str = (v, n) => String(v ?? "").replace(/[\u0000-\u001f\u007f]/g, (c) => (c === "\n" ? c : "")).trim().slice(0, n);
+// Instagram のID：@やURLで貼られても、IDだけにする
+const cleanIg = (v) => String(v || "").trim().replace(/^@/, "").replace(/^(https?:\/\/)?(www\.)?instagram\.com\//i, "").replace(/^@/, "").replace(/[/?#].*$/, "").replace(/[^A-Za-z0-9._]/g, "").slice(0, 30);
+// 誕生日：月日だけを "MM-DD" で持つ。「5/3」「5月3日」「05-03」も受け付ける。空は ""、読めないときは null
+function normBd(v) {
+  const t = String(v ?? "").trim().replace(/[０-９]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0xfee0));
+  if (!t) return "";
+  const mm = /^(\d{1,2})\s*[\/\-月.]\s*(\d{1,2})\s*日?$/.exec(t);
+  if (!mm) return null;
+  const mo = +mm[1], d = +mm[2], days = [31, 29, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
+  if (mo < 1 || mo > 12 || d < 1 || d > days[mo - 1]) return null;
+  return String(mo).padStart(2, "0") + "-" + String(d).padStart(2, "0");
+}
 const newId = () => crypto.randomBytes(6).toString("base64url");
 
 /* ---------------- HTTP ---------------- */
@@ -247,7 +259,7 @@ function viewPage(v, m, page) {
 function viewRoster(v, roster) {
   return Object.values(roster.members)
     .filter((m) => v.k === "rep" || m.status === "confirmed")
-    .map((m) => ({ id: m.id, name: m.name, kana: m.kana || "", kanaOk: !!m.kanaOk, nick: m.nick || "", ig: m.ig || "", pv: m.pv || 0, team: m.team, teamSet: m.teamSet !== false, role: m.role, ret: !!m.ret, status: m.status,
+    .map((m) => ({ id: m.id, name: m.name, kana: m.kana || "", kanaOk: !!m.kanaOk, nick: m.nick || "", ig: m.ig || "", bd: m.bd || "", pv: m.pv || 0, team: m.team, teamSet: m.teamSet !== false, role: m.role, ret: !!m.ret, status: m.status,
       // ログインできているか：代表は全員分、統括・サブ統括は自分のチームの人の分だけ
       ...(v.k === "rep" || (v.k === "mgr" && m.team === v.team && m.teamSet !== false) ? { hasEmail: !!m.eh, hasPassword: !!m.pw } : {}) }));
 }
@@ -424,6 +436,78 @@ async function mergeMembers(s, list, formOnly) {
   return { added, updated, merged };
 }
 
+/* ---------------- チャットからの名簿更新（代表専用） ---------------- */
+// 1) admin_roster で今の名簿（変えられる項目だけ）と版（base）を見る
+// 2) admin_patch を apply なしで送る → 変更前→変更後の一覧だけ返す（何も保存しない）
+// 3) 代表が一覧を確かめたら、同じ内容を apply:true と base をつけて送る。間に名簿が変わっていたら止める
+// 変えられるのは Instagram・誕生日・チーム・役職・確定/保留だけ。メール・パスワード・削除・紹介ページの文章はこの入口では触れない
+const ADMIN_FIELDS = ["ig", "bd", "team", "role", "status"];
+const AUDIT = "staff/audit.json";
+async function adminOk(req) {
+  const tok = process.env.STAFF_ADMIN_TOKEN || "";
+  const got = (req.headers.get("authorization") || "").replace(/^Bearer\s+/i, "");
+  const A = Buffer.from(hmac("admin:" + got)), B = Buffer.from(hmac("admin:" + tok));
+  if (tok.length >= 24 && crypto.timingSafeEqual(A, B)) return true;
+  await new Promise((r) => setTimeout(r, 400));
+  return false;
+}
+const adminRow = (m) => ({ id: m.id, name: m.name, nick: m.nick || "", team: m.teamSet === false ? "none" : m.team, role: m.role, status: m.status, ig: m.ig || "", bd: m.bd || "" });
+const baseOf = (roster) => crypto.createHash("sha256").update(JSON.stringify(Object.values(roster.members).map(adminRow).sort((a, b) => (a.id < b.id ? -1 : 1)))).digest("hex").slice(0, 16);
+const adminView = (roster) => ({ base: baseOf(roster), members: Object.values(roster.members).map(adminRow) });
+// 名前（空白は無視）かニックネームで1人に決まるときだけ、その人にする
+function findMember(roster, x) {
+  if (x.id) return roster.members[x.id] ? [roster.members[x.id]] : [];
+  const n = str(x.name, 20).replace(/\s+/g, "");
+  if (!n) return [];
+  const all = Object.values(roster.members);
+  const byName = all.filter((m) => m.name === n);
+  return byName.length ? byName : all.filter((m) => (m.nick || "").replace(/\s+/g, "") === n);
+}
+function planChanges(roster, list) {
+  const diff = [], problems = [];
+  for (const x of (Array.isArray(list) ? list : []).slice(0, 200)) {
+    const who = x.id || str(x.name, 20);
+    const hit = findMember(roster, x);
+    if (hit.length !== 1) { problems.push({ who, why: hit.length ? "同じ名前の人が複数います。idで指定してください" : "名簿に見つかりません" }); continue; }
+    const m = hit[0], cur = adminRow(m);
+    for (const k of Object.keys(x)) if (!["id", "name", ...ADMIN_FIELDS].includes(k)) problems.push({ who, why: `「${k}」はこの入口では変えられません` });
+    for (const k of ADMIN_FIELDS) {
+      if (x[k] === undefined) continue;
+      let v = x[k];
+      if (k === "ig") v = cleanIg(v);
+      if (k === "bd") { v = normBd(v); if (v === null) { problems.push({ who, why: "誕生日は月日（例：5/3）で入れてください" }); continue; } }
+      if (m.role === "代表" && (k === "team" || k === "role" || k === "status")) { problems.push({ who, why: "代表のチーム・役職・確定は変えられません" }); continue; }
+      if (k === "team" && !(v === "none" || (TEAMS.includes(v) && v !== "hq"))) { problems.push({ who, why: "チームの指定が正しくありません" }); continue; }
+      if (k === "team" && v === "none" && (x.role ?? m.role) !== "メンバー") { problems.push({ who, why: "統括・サブ統括は「チーム未定」にできません" }); continue; }
+      if (k === "role" && !(ROLES.includes(v) && v !== "代表")) { problems.push({ who, why: "役職の指定が正しくありません" }); continue; }
+      if (k === "status" && !STATUS.includes(v)) { problems.push({ who, why: "確定/保留の指定が正しくありません" }); continue; }
+      if (cur[k] !== v) diff.push({ id: m.id, name: m.name, field: k, before: cur[k], after: v });
+    }
+  }
+  return { diff, problems };
+}
+async function adminPatch(s, b) {
+  const roster = await readJSON(ROSTER, EMPTY_ROSTER);
+  const base = baseOf(roster);
+  const { diff, problems } = planChanges(roster, b.changes);
+  if (!b.apply) return json({ applied: false, base, diff, problems });
+  if (problems.length) return json({ error: "直せない指定があります", base, diff, problems }, 400);
+  if (b.base !== base) return json({ error: "確認したあとに名簿が変わりました。もう一度確認してください", base, diff }, 409);
+  if (!diff.length) return json({ applied: true, base, diff });
+  const out = await updateJSON(ROSTER, (d) => {
+    if (baseOf(d) !== base) throw Object.assign(new Error("moved"), { status: 409, msg: "確認したあとに名簿が変わりました。もう一度確認してください" });
+    for (const c of diff) {
+      const m = d.members[c.id]; if (!m) continue;
+      if (c.field === "team") { if (c.after === "none") m.teamSet = false; else { m.team = c.after; m.teamSet = true; } }
+      else m[c.field] = c.after;
+      m.updated = Date.now();
+    }
+  }, EMPTY_ROSTER);
+  // 記録には「誰の・どの項目を」だけ残す（中身は残さない）
+  await updateJSON(AUDIT, (d) => { d.log = [{ at: Date.now(), by: "chat", changes: diff.map((c) => ({ id: c.id, field: c.field })) }, ...(d.log || [])].slice(0, 200); }, { log: [] });
+  return json({ applied: true, base: baseOf(out), diff });
+}
+
 /* ---------------- routes ---------------- */
 async function route(req) {
   const url = new URL(req.url);
@@ -441,6 +525,14 @@ async function route(req) {
     const r = await mergeMembers(s, b.members, true);
     await updateJSON(SETTINGS, (d) => { d.lastSync = Date.now(); d.lastSyncCount = Array.isArray(b.members) ? b.members.length : 0; }, EMPTY_SETTINGS);
     return json({ ok: true, ...r });
+  }
+
+  // 代表がチャット（Claude）から名簿を直すための入口。合言葉（STAFF_ADMIN_TOKEN）を知っている時だけ動く
+  if (a === "admin_roster" || a === "admin_patch") {
+    if (!(await adminOk(req))) return err("not allowed", 401);
+    if (a === "admin_roster") return json(adminView(await readJSON(ROSTER, EMPTY_ROSTER)));
+    if (req.method !== "POST") return err("not found", 404);
+    return adminPatch(s, await body(req, 200000));
   }
 
   if (req.method === "POST" && a === "dev_login") {
@@ -614,6 +706,7 @@ async function route(req) {
   if (a === "profile_save") {
     const name = str(b.name, 20);
     if (!name) return err("名前を入れてください");
+    if (b.bd !== undefined && normBd(b.bd) === null) return err("誕生日は「5月3日」や「5/3」の形で入れてください");
     let photo = null;
     if (b.photo === null) photo = "";
     else if (typeof b.photo === "string") {
@@ -628,7 +721,9 @@ async function route(req) {
       const m = d.members[v.id]; if (!m) return false;
       m.name = name; m.kana = str(b.kana, 30); m.kanaOk = !!m.kana; m.nick = str(b.nick, 20);
       // Instagram のID（運営メンバーだけに見える）。@やURLで貼られても、IDだけにする
-      if (b.ig !== undefined) m.ig = String(b.ig || "").trim().replace(/^@/, "").replace(/^(https?:\/\/)?(www\.)?instagram\.com\//i, "").replace(/^@/, "").replace(/[/?#].*$/, "").replace(/[^A-Za-z0-9._]/g, "").slice(0, 30);
+      if (b.ig !== undefined) m.ig = cleanIg(b.ig);
+      // 誕生日は月日だけ（年は持たない）。運営メンバー全員に見える。空にすると消える
+      if (b.bd !== undefined) { const bd = normBd(b.bd); if (bd !== null) m.bd = bd; }
       // チームは本人が選ぶ（メンバーだけ）。統括・サブ統括・代表のチームは代表が決める
       if (b.team !== undefined && m.role === "メンバー" && TEAMS.includes(b.team) && b.team !== "hq") { m.team = b.team; m.teamSet = true; }
       if (photo !== null) { m.pv = photo.length ? (m.pv || 0) + 1 : 0; m.photoAt = Date.now(); }
