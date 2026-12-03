@@ -788,6 +788,7 @@ async function route(req) {
       const team = unset ? (prev.team && prev.team !== "hq" ? prev.team : "perm") : b.team;
       d.members[id] = { ...prev, id, name, kana: b.kana !== undefined ? str(b.kana, 30) : prev.kana || "", team, teamSet: !(unset && role === "メンバー"), role, status, ret: !!b.ret, updated: Date.now() };
       if (bd !== undefined) d.members[id].bd = bd;
+      if (b.ig !== undefined) d.members[id].ig = cleanIg(b.ig);
       delete d.members[id].email;
       if (eh) { if (d.members[id].eh !== eh) { delete d.members[id].pw; d.members[id].pwv = (prev.pwv || 0) + 1; } d.members[id].eh = eh; }
     }, EMPTY_ROSTER);
