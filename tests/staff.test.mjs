@@ -211,6 +211,60 @@ assert.ok(!allFiles(process.env.SUMMIT_FS_DIR).replace(/mail\/[^\n]*/g, "").incl
   const r2 = await call(POST, "roster_upsert", { id: m.id, name: m.name, team: "a", role: "メンバー", status: "confirmed" }, rep);
   assert.equal(r2.j.member.teamSet, true); assert.equal(r2.j.member.team, "a");
 }
+// チャットからの名簿更新（代表専用の合言葉）：確認 → 適用の2段階
+{
+  process.env.STAFF_ADMIN_TOKEN = "admin-token-for-tests-0123456789";
+  const adm = async (a, tok, body) => { const r = await mod[body ? "POST" : "GET"]({ url: B + a, method: body ? "POST" : "GET", headers: { get: (n) => (n === "authorization" ? "Bearer " + tok : null) }, text: async () => JSON.stringify(body || {}) }); return { s: r.status, j: await r.json() }; };
+  const T = "admin-token-for-tests-0123456789";
+  const memB = await dev("hayate@example.com"), othC = await dev("g@example.com");
+  assert.equal(typeof memB, "string"); assert.equal(typeof othC, "string");
+  assert.equal((await adm("admin_roster", "wrong")).s, 401);
+  assert.equal((await adm("admin_patch", "", { changes: [] })).s, 401);
+  // ログイン中の代表のCookieだけでは使えない（合言葉が必要）
+  assert.equal((await call(POST, "admin_patch", { changes: [] }, rep)).s, 401);
+  const v0 = await adm("admin_roster", T);
+  assert.equal(v0.s, 200); assert.ok(v0.j.base);
+  assert.ok(v0.j.members.every((m) => !("eh" in m) && !("pw" in m) && !("pc" in m)));
+  // 確認だけ：何も保存されない
+  const ch = [{ name: "三ツ谷テスト", ig: "@mem_b", bd: "5月3日" }, { name: "新人E", bd: "2/30" }, { name: "いない人", ig: "x" }, { name: "代表太郎", role: "メンバー" }, { name: "統括A", team: "none" }, { name: "三ツ谷テスト", email: "x@example.com" }];
+  let r = await adm("admin_patch", T, { changes: ch });
+  assert.equal(r.j.applied, false);
+  assert.deepEqual(r.j.diff.map((d) => [d.field, d.after]), [["ig", "mem_b"], ["bd", "05-03"]]);
+  assert.equal(r.j.problems.length, 5);
+  assert.equal((await call(GET, "all", null, rep)).j.roster.find((m) => m.name === "三ツ谷テスト").bd, "");
+  // 直せない指定があると適用しない
+  assert.equal((await adm("admin_patch", T, { changes: ch, apply: true, base: r.j.base })).s, 400);
+  const ok = [{ name: "三ツ谷テスト", ig: "@mem_b", bd: "5/3" }, { name: "新人E", team: "rec" }];
+  r = await adm("admin_patch", T, { changes: ok });
+  // 確認のあとに名簿が変わったら止まる
+  assert.equal((await adm("admin_patch", T, { changes: ok, apply: true, base: "stale" })).s, 409);
+  r = await adm("admin_patch", T, { changes: ok, apply: true, base: r.j.base });
+  assert.equal(r.s, 200); assert.equal(r.j.applied, true); assert.equal(r.j.diff.length, 3);
+  const ros = (await call(GET, "all", null, memB)).j.roster;
+  const b = ros.find((m) => m.name === "三ツ谷テスト");
+  assert.equal(b.ig, "mem_b"); assert.equal(b.bd, "05-03");
+  // 誕生日は別チームの確定メンバーにも見える
+  assert.equal((await call(GET, "all", null, othC)).j.roster.find((m) => m.name === "三ツ谷テスト").bd, "05-03");
+  assert.equal((await call(GET, "all", null, rep)).j.roster.find((m) => m.name === "新人E").team, "rec");
+  // 記録には中身を残さない
+  const audit = fs.readFileSync(process.env.SUMMIT_FS_DIR + "/staff/audit.json", "utf8");
+  assert.ok(!audit.includes("mem_b") && !audit.includes("05-03") && audit.includes('"field":"bd"'));
+  // 本人はマイページで直せる・消せる
+  assert.equal((await call(POST, "profile_save", { name: "三ツ谷テスト", bd: "13月1日" }, memB)).s, 400);
+  assert.equal((await call(POST, "profile_save", { name: "三ツ谷テスト", bd: "" }, memB)).s, 200);
+  assert.equal((await call(GET, "all", null, rep)).j.roster.find((m) => m.name === "三ツ谷テスト").bd, "");
+  // 代表はメンバー管理から誕生日を入れられる（読めない形は止める・空で消える）
+  const tm = (await call(GET, "all", null, rep)).j.roster.find((m) => m.name === "三ツ谷テスト");
+  const up = (bd) => call(POST, "roster_upsert", { id: tm.id, name: tm.name, team: tm.team, role: tm.role, status: tm.status, ret: tm.ret, bd }, rep);
+  assert.equal((await up("4/31")).s, 400);
+  assert.equal((await up("１２月２４日")).j.member.bd, "12-24");
+  assert.equal((await call(POST, "roster_upsert", { id: tm.id, name: tm.name, team: tm.team, role: tm.role, status: tm.status, ret: tm.ret }, rep)).j.member.bd, "12-24");
+  assert.equal((await up("")).j.member.bd, "");
+  // メンバーは roster_upsert を使えない
+  assert.equal((await call(POST, "roster_upsert", { id: tm.id, name: tm.name, team: tm.team, role: tm.role, status: tm.status, bd: "1/1" }, memB)).s, 403);
+  // 合言葉が短すぎる設定では動かない
+  process.env.STAFF_ADMIN_TOKEN = "short"; assert.equal((await adm("admin_roster", "short")).s, 401);
+}
 // 本番（Blob）では dev_login は使えない
 delete process.env.STAFF_DEV_LOGIN; assert.equal((await call(POST, "dev_login", { email: "rep@example.com" })).s, 404);
 console.log("all tests passed");
