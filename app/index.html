@@ -730,7 +730,8 @@ body{line-break:strict;word-break:auto-phrase}
 .bd-row{display:grid;grid-template-columns:auto 1fr auto;gap:10px;align-items:center;padding:8px 12px;border-radius:12px;background:var(--surface);border:1.5px solid var(--line);text-align:left;font:inherit;color:inherit;cursor:pointer}
 .bd-row.week{background:#FFF1DC;border-color:#F2A33A}.bd-row.today{background:#F2A33A;border-color:#F2A33A;color:#3a2200}
 .bd-nm{display:grid;min-width:0}.bd-nm small{font-weight:800;font-size:12px}.bd-dt{display:grid;text-align:right}.bd-dt small{font-size:12px;font-weight:800;opacity:.8}
-.bd-tag{display:inline-flex;margin-top:8px;margin-left:6px;padding:7px 14px;border-radius:999px;background:#F2A33A;color:#3a2200;font-weight:900;font-size:14px}
+.bd-wrap{display:flex;justify-content:center;margin-top:10px}.bd-empty{border:1.5px dashed #F2A33A!important;background:transparent!important;color:#B26A00!important;cursor:pointer;font:inherit}
+.bd-tag{display:inline-flex;padding:7px 14px;border-radius:999px;background:#F2A33A;color:#3a2200;font-weight:900;font-size:14px}
 .ig-link{display:inline-flex;gap:8px;align-items:center;margin-top:8px;padding:7px 14px;border-radius:999px;background:#B23F8A;color:#fff;font-weight:900;font-size:14px;text-decoration:none;position:relative}.ig-link b{font-size:11px;opacity:.85}
 .up-row{display:grid;gap:5px;padding:10px 0;border-top:1px solid var(--line)}
 .up-row:first-of-type{border-top:0}
@@ -2091,8 +2092,8 @@ function stPerson(m){if(!m)return stList();
   const dream=fv(m,"dream"),gain=fv(m,"gain");
   const left=`<section class="prof-hero">${stAv(m,"")}<h2>${nameHTML(m,"big")}</h2><span class="rw">${teamPill(m)}${gen(m)}</span>${m.pref?`<span class="note">${esc(m.pref)}</span>`:""}
     ${m.ig?`<a class="ig-link" href="https://www.instagram.com/${encodeURIComponent(m.ig)}/" target="_blank" rel="noopener noreferrer"><b>Instagram</b>@${esc(m.ig)}</a>`:""}
-    ${bdText(m.bd)?`<span class="bd-tag">誕生日 ${bdText(m.bd)}</span>`:""}
     ${gain?`<span class="ti">得たいこと：${esc(gain)}</span>`:""}${dream?`<p class="wn">${esc(dream)}</p>`:""}
+    ${bdText(m.bd)?`<div class="bd-wrap"><span class="bd-tag">誕生日　${bdText(m.bd)}</span></div>`:isSelf(m)?`<div class="bd-wrap"><button class="bd-tag bd-empty" data-st="go" data-k="mine">誕生日を登録する（マイページ）</button></div>`:""}
     ${isSelf(m)?`<div class="go" style="grid-template-columns:1fr"><button class="btn o" data-st="edit" data-id="${m.id}">${PEN}自分の紹介ページを編集する</button></div>`:""}
     ${canImport(m)?`<div class="go" style="grid-template-columns:1fr"><button class="btn s" data-st="toimport" data-id="${m.id}">1on1の内容で更新する</button></div>${m.last1on1?`<p class="note" style="margin-top:6px">最後の1on1での更新：${new Date(m.last1on1.at).toLocaleDateString("ja-JP")}（${esc(m.last1on1.by)}）</p>`:""}`:""}</section>
   ${isSelf(m)?`<p class="st-selfnote">これはあなたのページです。運営メンバーに公開されています。書き換えると、すぐに反映されます。</p>`:""}
