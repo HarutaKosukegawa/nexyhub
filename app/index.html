@@ -726,6 +726,10 @@ body{line-break:strict;word-break:auto-phrase}
 .mg-team h3 span{font-size:11.5px;font-weight:700;color:var(--muted)}
 @keyframes mgFlash{0%,100%{background:transparent}30%{background:var(--orange-tint)}}.mg-flash{animation:mgFlash 1.4s ease}
 .ig-in{display:flex;align-items:center;border:1.5px solid var(--line);border-radius:12px;background:var(--surface);padding-left:12px}.ig-in span{font-weight:900;color:var(--muted)}.ig-in input{border:0!important;background:transparent!important;flex:1;min-width:0}
+.bd-list{display:grid;gap:6px;margin-top:8px}
+.bd-row{display:grid;grid-template-columns:auto 1fr auto;gap:10px;align-items:center;padding:8px 12px;border-radius:12px;background:var(--surface);border:1.5px solid var(--line);text-align:left;font:inherit;color:inherit;cursor:pointer}
+.bd-row.week{background:#FFF1DC;border-color:#F2A33A}.bd-row.today{background:#F2A33A;border-color:#F2A33A;color:#3a2200}
+.bd-nm{display:grid;min-width:0}.bd-nm small{font-weight:800;font-size:12px}.bd-dt{display:grid;text-align:right}.bd-dt small{font-size:12px;font-weight:800;opacity:.8}
 .bd-tag{display:inline-flex;margin-top:8px;margin-left:6px;padding:7px 14px;border-radius:999px;background:#F2A33A;color:#3a2200;font-weight:900;font-size:14px}
 .ig-link{display:inline-flex;gap:8px;align-items:center;margin-top:8px;padding:7px 14px;border-radius:999px;background:#B23F8A;color:#fff;font-weight:900;font-size:14px;text-decoration:none;position:relative}.ig-link b{font-size:11px;opacity:.85}
 .up-row{display:grid;gap:5px;padding:10px 0;border-top:1px solid var(--line)}
@@ -2388,6 +2392,13 @@ function stLeadProgress(){const w=me();if(!w||w.k!=="mgr"||!STD.progress)return"
   return `<section class="panel mg-stats" style="margin-top:12px"><div class="mg-head"><b style="font-size:14px">ログインの進み具合</b><span class="note">運営全体（確定した${STD.progress.total}人）</span></div>${mgBars(STD.progress)}
     <p class="note" style="margin:10px 0 0"><b>${esc(T.n)}チーム</b>：${mine.length}人中 ${mine.filter(m=>m.hasPassword).length}人がログイン済み</p>
     ${notIn.length?`<details class="mg-not"><summary>${esc(T.n)}チームで、まだログインしていない人（${notIn.length}人）</summary><p>${notIn.map(m=>`<button data-st="open" data-id="${m.id}">${esc(m.name)}</button>`).join("")}</p><p class="note">個別に声をかけてあげてください。メールアドレスが違うなどでログインできないときは、代表に伝えてください。</p></details>`:""}</section>`}
+// 誕生日が近い人（代表だけ）：今日から60日以内を近い順に
+function bdDays(bd){const x=/^(\d{2})-(\d{2})$/.exec(bd||"");if(!x)return null;const now=new Date(),t=new Date(now.getFullYear(),now.getMonth(),now.getDate());
+  const at=y=>{let mo=+x[1]-1,d=+x[2];if(mo===1&&d===29&&new Date(y,1,29).getMonth()!==1)d=28;return new Date(y,mo,d)};
+  let n=at(t.getFullYear());if(n<t)n=at(t.getFullYear()+1);return Math.round((n-t)/864e5)}
+function stBdSoon(list){const has=list.filter(m=>m.bd);const soon=has.map(m=>({m,d:bdDays(m.bd)})).filter(x=>x.d!==null&&x.d<=60).sort((a,b)=>a.d-b.d||(a.m.kana||a.m.name).localeCompare(b.m.kana||b.m.name,"ja"));
+  return `<section class="panel bd-soon" style="margin-top:12px"><div class="mg-head"><b style="font-size:14px">誕生日が近い人</b><span class="note">今日から60日以内・登録済み ${has.length}/${list.length}人</span></div>
+    ${soon.length?`<div class="bd-list">${soon.map(({m,d})=>{const T=TEAMS[m.team]||{n:"チーム未定",c:"var(--muted)"};return `<button class="bd-row${d===0?" today":d<=7?" week":""}" data-st="mgjump" data-id="${m.id}">${stAv(m,"s")}<span class="bd-nm"><b>${esc(m.name)}</b><small style="color:${T.c}">${esc(T.n)}</small></span><span class="bd-dt"><b>${bdText(m.bd)}</b><small>${d===0?"今日":`あと${d}日`}</small></span></button>`}).join("")}</div>`:`<p class="note" style="margin-top:6px">${has.length?"60日以内に誕生日の人はいません。":"まだ誰も登録されていません。下の一覧で、それぞれの行に誕生日を入れられます。"}</p>`}</section>`}
 function stSettings(){
   const row=m=>{const n=TF.filter(f=>f[2]!=="grow"&&!(m.f[f[0]]&&m.f[f[0]].v)).length;
     return `<div class="st-row" id="mg-${m.id}">${stAv(m,"s")}<div><b>${esc(m.name)}</b> <span class="lyr lyr-${isMgrRole(m.role)?"mgr":"mem"}">${LAYER[isMgrRole(m.role)?"mgr":"mem"]}</span> ${m.conf?"":'<span class="dr">保留</span>'}
@@ -2395,6 +2406,7 @@ function stSettings(){
       <div class="ctl"><select data-st-team="${m.id}" aria-label="${esc(m.name)}のチーム">${m.role==="メンバー"?`<option value="none" ${m.team==="none"?"selected":""}>チーム未定（本人が選ぶ）</option>`:""}${TEAM_KEYS.map(k=>`<option value="${k}" ${m.team===k?"selected":""}>${TEAMS[k].n}</option>`).join("")}</select>
       <select data-st-role="${m.id}" aria-label="${esc(m.name)}の役職">${ROLES.map(r=>`<option ${m.role===r?"selected":""}>${r}</option>`).join("")}</select>
       <label class="note" style="display:flex;align-items:center;gap:6px;min-height:40px"><input type="checkbox" data-st-ret="${m.id}" ${m.ret?"checked":""}> 2026から続けて参加</label>
+      <label class="note" style="display:flex;align-items:center;gap:8px;min-height:40px;font-weight:800">誕生日<input type="text" data-st-bd="${m.id}" maxlength="10" autocomplete="off" value="${esc(bdText(m.bd))}" placeholder="例：5月3日" aria-label="${esc(m.name)}の誕生日" style="flex:1;min-width:0"></label>
       <input type="email" data-st-mail="${m.id}" placeholder="${m.hasEmail?"メールを登録し直すときだけ入力":"応募フォームのメールアドレス"}" aria-label="${esc(m.name)}のメールアドレス" style="grid-column:1/-1">
       <button class="btn s" data-st="${m.conf?"topend":"confirm"}" data-id="${m.id}">${m.conf?"保留に戻す":"確定にする"}</button><button class="btn d" data-st="rmmember" data-id="${m.id}">名簿から外す</button></div></div></div>`};
   const list=members().filter(m=>m.role!=="代表");
@@ -2412,6 +2424,7 @@ function stSettings(){
   return `<section class="panel mg-stats" style="margin-top:12px"><div class="mg-head"><b style="font-size:14px">ログインの進み具合</b><span class="note">確定した${N}人の中で</span></div>
     ${mgBars(P)}
     ${notIn.length?`<details class="mg-not"><summary>まだログインしていない人（${notIn.length}人）</summary><p>${notIn.sort(byName).map(m=>`<button data-st="mgjump" data-id="${m.id}">${esc(m.name)}${m.hasEmail?"":"（メール未登録）"}</button>`).join("")}</p><p class="note">メール未登録の人は、下の一覧でその人の行にアドレスを入れると、ログインできるようになります。</p></details>`:`<p class="note" style="margin-top:8px">確定した全員がログインしています。</p>`}</section>
+  ${stBdSoon(list)}
   <section class="panel" style="margin-top:12px;display:flex;gap:12px;align-items:center;justify-content:space-between"><div><b style="font-size:14px">運営参加証明書の発行</b><p class="note">${STD.certOpen?"メンバーがマイページから発行できます":"いまは見本だけ。3月26日の本番のあとに始めます"}</p></div>
     <button class="oksw" role="switch" aria-checked="${!!STD.certOpen}" data-st="certopen" style="width:auto;padding:0"><i class="sw" aria-hidden="true"></i></button></section>
   <section class="panel" style="margin-top:12px"><div class="mg-head"><b style="font-size:14px">確定したメンバー（${list.length}人）</b>
@@ -2507,6 +2520,7 @@ document.addEventListener("change",async e=>{if(tab!=="staff")return;const el=e.
     let team=ds.stTeam?el.value:m.team;const role=ds.stRole?el.value:m.role;if(role!=="メンバー"&&team==="none")team="perm";
     quickRoster(m,{team,role},`${m.name}さんを${team==="none"?"チーム未定":TEAMS[team].n}・${role}にしました`)}
   if(ds.stRet){const m=stM(ds.stRet);if(!m)return;quickRoster(m,{ret:el.checked},`${m.name}さんを「${el.checked?"2026から":"2027から"}」にしました`)}
+  if(ds.stBd){const m=stM(ds.stBd);if(!m)return;const v=el.value.trim();act(()=>sapi("roster_upsert",{id:m.id,name:m.name,team:m.team,role:m.role,status:m.conf?"confirmed":"pending",ret:m.ret,bd:v}),v?`${m.name}さんの誕生日を登録しました`:`${m.name}さんの誕生日を消しました`)}
   if(ds.stMail){const m=stM(ds.stMail);const v=el.value.trim();if(!v)return;act(()=>sapi("roster_upsert",{id:m.id,name:m.name,team:m.team,role:m.role,status:m.conf?"confirmed":"pending",ret:m.ret,email:v}),"メールアドレスを登録しました（画面には表示されません）")}
   if(ds.stPhoto){const f=el.files&&el.files[0];if(!f)return;const w=me();if(!w)return;
     act(async()=>{const u=await resizePhoto(f);await sapi("profile_save",{name:w.m.name,kana:w.m.kana||"",nick:w.m.nick||"",photo:u});NEEDS_PHOTO=false;sv.auth.step="email"},"顔写真を登録しました")}

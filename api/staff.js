@@ -777,6 +777,9 @@ async function route(req) {
     const email = normEmail(b.email); // 入れたときだけ更新。保存するのはハッシュだけ
     if (email && !validEmail(email)) return err("メールアドレスの形が正しくありません");
     const eh = email ? emailHash(email) : null;
+    // 誕生日（月日だけ）。送られたときだけ更新し、空なら消す
+    const bd = b.bd !== undefined ? normBd(b.bd) : undefined;
+    if (bd === null) return err("誕生日は「5月3日」や「5/3」の形で入れてください");
     let warn = "";
     const r = await updateJSON(ROSTER, (d) => {
       if (eh && Object.values(d.members).some((x) => x.id !== id && x.eh === eh)) throw Object.assign(new Error("dup"), { status: 409, msg: "このメールアドレスは、もう別の人に登録されています" });
@@ -784,6 +787,7 @@ async function route(req) {
       const prev = d.members[id] || {};
       const team = unset ? (prev.team && prev.team !== "hq" ? prev.team : "perm") : b.team;
       d.members[id] = { ...prev, id, name, kana: b.kana !== undefined ? str(b.kana, 30) : prev.kana || "", team, teamSet: !(unset && role === "メンバー"), role, status, ret: !!b.ret, updated: Date.now() };
+      if (bd !== undefined) d.members[id].bd = bd;
       delete d.members[id].email;
       if (eh) { if (d.members[id].eh !== eh) { delete d.members[id].pw; d.members[id].pwv = (prev.pwv || 0) + 1; } d.members[id].eh = eh; }
     }, EMPTY_ROSTER);

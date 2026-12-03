@@ -253,6 +253,15 @@ assert.ok(!allFiles(process.env.SUMMIT_FS_DIR).replace(/mail\/[^\n]*/g, "").incl
   assert.equal((await call(POST, "profile_save", { name: "三ツ谷テスト", bd: "13月1日" }, memB)).s, 400);
   assert.equal((await call(POST, "profile_save", { name: "三ツ谷テスト", bd: "" }, memB)).s, 200);
   assert.equal((await call(GET, "all", null, rep)).j.roster.find((m) => m.name === "三ツ谷テスト").bd, "");
+  // 代表はメンバー管理から誕生日を入れられる（読めない形は止める・空で消える）
+  const tm = (await call(GET, "all", null, rep)).j.roster.find((m) => m.name === "三ツ谷テスト");
+  const up = (bd) => call(POST, "roster_upsert", { id: tm.id, name: tm.name, team: tm.team, role: tm.role, status: tm.status, ret: tm.ret, bd }, rep);
+  assert.equal((await up("4/31")).s, 400);
+  assert.equal((await up("１２月２４日")).j.member.bd, "12-24");
+  assert.equal((await call(POST, "roster_upsert", { id: tm.id, name: tm.name, team: tm.team, role: tm.role, status: tm.status, ret: tm.ret }, rep)).j.member.bd, "12-24");
+  assert.equal((await up("")).j.member.bd, "");
+  // メンバーは roster_upsert を使えない
+  assert.equal((await call(POST, "roster_upsert", { id: tm.id, name: tm.name, team: tm.team, role: tm.role, status: tm.status, bd: "1/1" }, memB)).s, 403);
   // 合言葉が短すぎる設定では動かない
   process.env.STAFF_ADMIN_TOKEN = "short"; assert.equal((await adm("admin_roster", "short")).s, 401);
 }
