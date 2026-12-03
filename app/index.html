@@ -2407,6 +2407,7 @@ function stSettings(){
       <div class="ctl"><select data-st-team="${m.id}" aria-label="${esc(m.name)}のチーム">${m.role==="メンバー"?`<option value="none" ${m.team==="none"?"selected":""}>チーム未定（本人が選ぶ）</option>`:""}${TEAM_KEYS.map(k=>`<option value="${k}" ${m.team===k?"selected":""}>${TEAMS[k].n}</option>`).join("")}</select>
       <select data-st-role="${m.id}" aria-label="${esc(m.name)}の役職">${ROLES.map(r=>`<option ${m.role===r?"selected":""}>${r}</option>`).join("")}</select>
       <label class="note" style="display:flex;align-items:center;gap:6px;min-height:40px"><input type="checkbox" data-st-ret="${m.id}" ${m.ret?"checked":""}> 2026から続けて参加</label>
+      <label class="note" style="display:flex;align-items:center;gap:8px;min-height:40px;font-weight:800">Instagram<span class="ig-in" style="flex:1;min-width:0"><span>@</span><input type="text" data-st-ig="${m.id}" maxlength="60" autocapitalize="off" autocomplete="off" spellcheck="false" value="${esc(m.ig||"")}" placeholder="IDを入力" aria-label="${esc(m.name)}のInstagramのID"></span></label>
       <label class="note" style="display:flex;align-items:center;gap:8px;min-height:40px;font-weight:800">誕生日<input type="text" data-st-bd="${m.id}" maxlength="10" autocomplete="off" value="${esc(bdText(m.bd))}" placeholder="例：5月3日" aria-label="${esc(m.name)}の誕生日" style="flex:1;min-width:0"></label>
       <input type="email" data-st-mail="${m.id}" placeholder="${m.hasEmail?"メールを登録し直すときだけ入力":"応募フォームのメールアドレス"}" aria-label="${esc(m.name)}のメールアドレス" style="grid-column:1/-1">
       <button class="btn s" data-st="${m.conf?"topend":"confirm"}" data-id="${m.id}">${m.conf?"保留に戻す":"確定にする"}</button><button class="btn d" data-st="rmmember" data-id="${m.id}">名簿から外す</button></div></div></div>`};
@@ -2521,6 +2522,7 @@ document.addEventListener("change",async e=>{if(tab!=="staff")return;const el=e.
     let team=ds.stTeam?el.value:m.team;const role=ds.stRole?el.value:m.role;if(role!=="メンバー"&&team==="none")team="perm";
     quickRoster(m,{team,role},`${m.name}さんを${team==="none"?"チーム未定":TEAMS[team].n}・${role}にしました`)}
   if(ds.stRet){const m=stM(ds.stRet);if(!m)return;quickRoster(m,{ret:el.checked},`${m.name}さんを「${el.checked?"2026から":"2027から"}」にしました`)}
+  if(ds.stIg){const m=stM(ds.stIg);if(!m)return;const v=el.value.trim();act(()=>sapi("roster_upsert",{id:m.id,name:m.name,team:m.team,role:m.role,status:m.conf?"confirmed":"pending",ret:m.ret,ig:v}),v?`${m.name}さんのInstagramを登録しました`:`${m.name}さんのInstagramを消しました`)}
   if(ds.stBd){const m=stM(ds.stBd);if(!m)return;const v=el.value.trim();act(()=>sapi("roster_upsert",{id:m.id,name:m.name,team:m.team,role:m.role,status:m.conf?"confirmed":"pending",ret:m.ret,bd:v}),v?`${m.name}さんの誕生日を登録しました`:`${m.name}さんの誕生日を消しました`)}
   if(ds.stMail){const m=stM(ds.stMail);const v=el.value.trim();if(!v)return;act(()=>sapi("roster_upsert",{id:m.id,name:m.name,team:m.team,role:m.role,status:m.conf?"confirmed":"pending",ret:m.ret,email:v}),"メールアドレスを登録しました（画面には表示されません）")}
   if(ds.stPhoto){const f=el.files&&el.files[0];if(!f)return;const w=me();if(!w)return;

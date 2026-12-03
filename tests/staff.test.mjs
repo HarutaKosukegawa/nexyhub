@@ -260,6 +260,11 @@ assert.ok(!allFiles(process.env.SUMMIT_FS_DIR).replace(/mail\/[^\n]*/g, "").incl
   assert.equal((await up("１２月２４日")).j.member.bd, "12-24");
   assert.equal((await call(POST, "roster_upsert", { id: tm.id, name: tm.name, team: tm.team, role: tm.role, status: tm.status, ret: tm.ret }, rep)).j.member.bd, "12-24");
   assert.equal((await up("")).j.member.bd, "");
+  // 代表はInstagramも入れられる。URLや@つきでもIDだけになり、本人のマイページにも同じ値が出る
+  const ig = (v) => call(POST, "roster_upsert", { id: tm.id, name: tm.name, team: tm.team, role: tm.role, status: tm.status, ret: tm.ret, ig: v }, rep);
+  assert.equal((await ig("https://www.instagram.com/rep_set.ig/?hl=ja")).j.member.ig, "rep_set.ig");
+  assert.equal((await call(GET, "all", null, memB)).j.roster.find((m) => m.id === tm.id).ig, "rep_set.ig");
+  assert.equal((await ig("")).j.member.ig, "");
   // メンバーは roster_upsert を使えない
   assert.equal((await call(POST, "roster_upsert", { id: tm.id, name: tm.name, team: tm.team, role: tm.role, status: tm.status, bd: "1/1" }, memB)).s, 403);
   // 合言葉が短すぎる設定では動かない
