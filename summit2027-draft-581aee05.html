@@ -1268,7 +1268,7 @@ window.SUMMIT = {
   },
   // 登壇者：学生登壇者と大人登壇者に分けて管理する。count は枠の数（未確定分は空枠で表示）
   speakers: {
-    students: { count: 6, list: [
+    students: { count: 7, list: [
       { name: "野田 樹里", kana: "のだ じゅり", role: "株式会社JYUNIHITOE 代表取締役CEO", badges: ["SusHi Tech Teen Challenge 2026 グランプリ", "STAPS 7期 最優秀賞"], photo: "img/summit2027/speaker_noda.webp",
         desc: "「一重」をコンプレックスから強みに変えるコスメブランドを起業した高校生CEO",
         bio: ["高校入学後に探究学習と出会い、学校の外のイベントやプロジェクトで多様な価値観を持つ人とつながる。ルッキズムや自己肯定感について探究を深め、一重を強みに変えるコスメブランド「JYUNIHITOE」を立ち上げた", "「一重のままの選択肢を世の中に届ける」をミッションに、事業・イベント・発信を通して、多様な美しさが尊重される社会づくりに挑戦中", "SusHi Tech Teen Challenge 2026 グランプリ／ツクリエ様企業賞、STAPS 7期 最優秀賞、Tongali アイデアピッチコンテスト2025 名古屋銀行賞・SMBC日興証券賞ほか", "Abema NEWS「わたしとニュース」、NHK「まるっと」、中日新聞、読売新聞、日本経済新聞ほかに掲載・出演"],
@@ -1289,6 +1289,10 @@ window.SUMMIT = {
         desc: "温泉宿の若女将として群馬県知事に政策提言し、施策化までこぎつけた高校生",
         bio: ["群馬県の小さな温泉宿で若女将として活動。「手術痕が気になって温泉に入れない」「大浴場に不安がある」という声をきっかけに、誰もが安心して温泉を楽しめる環境づくりの探究を始めた", "貸切温泉や入浴着の普及、湯治文化の認知拡大をテーマに、利用者アンケートや行政・専門家へのヒアリングを重ねて群馬県へ政策提言。提言の一部は県の施策として実現した", "全国マイプロジェクトアワード「全国ロールモデル賞」受賞。中学時代には高崎市理科自由研究発表会 最優秀賞、人権作文コンテスト群馬県大会 群馬県教育委員会教育長賞", "NHK「おはよう日本」「ほっとぐんま630」、TBS「THE TIME,」、テレビ朝日「グッド！モーニング」、日本経済新聞ほかに出演・掲載"],
         talks: [{ time: "15:00–15:50", place: "B会場", title: "セッション（テーマは調整中）" }] },
+      { name: "服部 将昌", kana: "はっとり まさあき", role: "学生団体「財政教育フロンティア」代表／中央大学法学部", badges: ["国会議員40名以上へ政策提言", "中央大学SDGsコンテスト 最優秀賞"], photo: "img/summit2027/speaker_hattori.webp",
+        desc: "財政・社会保障を、未来の世代に責任を持てる形に変えるために動く大学生",
+        bio: ["中央大学法学部政治学科1年。高校時代から政治や社会課題に関心を持ち、政策提言や主権者教育の活動に取り組んできた", "学生団体「財政教育フロンティア」の代表として、財政教育ワークショップや模擬選挙を企画・運営。歴代総理大臣との対話をはじめ、国会議員・官僚・有識者など数百名と意見交換を重ね、財政・社会保障や将来世代の政策について提言してきた", "財務省と連携し、SHIBUYA QWSで「2050年、あなたはどんな日本で暮らしたい？」を開催。日本学術会議主催「フューチャー・デザイン2026」に登壇。衆院選の開票特番（テレビ東京・ニコニコ）に出演", "「将来世代の意思を、いかに今の意思決定に組み込めるか」を問いに活動中。2026年度 中央大学SDGsコンテスト 最優秀賞、角川ドワンゴ学園 卒業生特別表彰"],
+        talks: [{ time: "12:00–12:50", place: "B会場", title: "セッション（テーマは調整中）" }] },
       // { name: "氏名", kana: "ふりがな", role: "所属・学年", affil: "活動・肩書き", badges: ["実績1", "実績2"], desc: "紹介文", photo: "img/summit2027/xxx.jpg" }
     ] },
     adults: { count: 3, list: [
@@ -1818,8 +1822,8 @@ window.SUMMIT = {
   S.speakers.students.key = 'students'; S.speakers.adults.key = 'adults';
   document.getElementById('speakerGridStudents').innerHTML = speakerCards(S.speakers.students);
   document.getElementById('speakerGridAdults').innerHTML = speakerCards(S.speakers.adults);
-  document.getElementById('spCountStudents').textContent = S.speakers.students.list.length + ' / ' + S.speakers.students.count + '名 決定';
-  document.getElementById('spCountAdults').textContent = S.speakers.adults.list.length + ' / ' + S.speakers.adults.count + '名 決定';
+  document.getElementById('spCountStudents').textContent = S.speakers.students.list.length + '名 決定・順次公開';
+  document.getElementById('spCountAdults').textContent = S.speakers.adults.list.length + '名 決定・順次公開';
   // 登壇者の詳細モーダル
   (function () {
     var m = document.getElementById('spm'), last = null;
