@@ -1298,7 +1298,8 @@ window.SUMMIT = {
     adults: { count: 3, list: [
       { name: "山本 敏行", kana: "やまもと としゆき", role: "Power Angels CEO／日本エンジェル投資家協会 代表理事", affil: "Chatwork 創業者／エンジェル投資家", badges: ["学生起業の光と闇 モデレーター", "学生時代にアメリカで起業"], photo: "img/summit2027/speaker_yamamoto.webp",
         desc: "留学先のロサンゼルスで起業し、Chatworkを上場まで導いたエンジェル投資家",
-        bio: ["2000年、留学先のロサンゼルスでEC studioを設立。2004年に法人化", "2011年、ビジネスチャット「Chatwork」をリリース。2012年にChatwork株式会社に社名を変更", "2018年にCEOを退任し米国事業に専念。2019年、東証マザーズ（現グロース）に上場", "2020年 Power Angels CEOに就任。2023年 一般社団法人日本エンジェル投資家協会の代表理事に就任"],
+        about: "1979年3月21日、大阪府寝屋川市生まれ。大阪桐蔭高校・中央大学商学部卒。在学中の2000年、ロサンゼルス留学中にEC studioを設立。2004年に法人化。現在はPower Angelsで、エンジェル投資家と起業家をつなぐ活動に取り組む。",
+        career: ["・2011年 ビジネスチャット「Chatwork」リリース", "・2012年 Chatwork株式会社に社名変更。シリコンバレーに米国法人を設立し、自ら移住して5年間経営", "・2018年 CTOの弟にCEOを譲り退任", "・2019年 東証マザーズ（現グロース）に上場", "・2020年 Power Angels CEO就任", "・2023年 一般社団法人日本エンジェル投資家協会 代表理事就任", "・2026年 『学生起業の教科書』出版"],
         talks: [{ time: "11:00–11:50", place: "A会場", title: "学生起業の光と闇（モデレーター）" }] },
       { name: "森本 千賀子", kana: "もりもと ちかこ", role: "株式会社morich 代表取締役", affil: "元リクルート 転職エージェント", badges: ["AIセッション登壇", "NEXY PITCH 審査員"], photo: "img/summit2027/speaker_morimoto.webp",
         desc: "リクルートで経営幹部層の転職支援に携わり、約2,000人の転職を支援。2017年に株式会社morichを設立",
@@ -1839,7 +1840,7 @@ window.SUMMIT = {
       document.getElementById('spmTags').innerHTML = (p.badges || []).map(function (x) { return '<span>' + esc(x) + '</span>'; }).join('');
       document.getElementById('spmTitle').innerHTML = esc(p.name) + (p.kana ? '<small>' + esc(p.kana) + '</small>' : '');
       document.getElementById('spmRole').textContent = [p.role, p.affil].filter(Boolean).join('／');
-      document.getElementById('spmBio').innerHTML = (p.bio || [p.desc || '']).map(function (x) { return '<p>' + esc(x) + '</p>'; }).join('');
+      document.getElementById('spmBio').innerHTML = p.about ? '<p class="pm-sub">ABOUT</p><p>' + esc(p.about) + '</p>' + (p.career ? '<p class="pm-sub">主な実績</p><div>' + p.career.map(function (x) { return '<p>' + esc(x) + '</p>'; }).join('') + '</div>' : '') : (p.bio || [p.desc || '']).map(function (x) { return '<p>' + esc(x) + '</p>'; }).join('');
       var t = p.talks || [];
       document.getElementById('spmTalksWrap').hidden = !t.length;
       document.getElementById('spmTalks').innerHTML = t.map(function (x) { return '<li><span class="num-font">' + esc(x.time) + '</span><em>' + esc(x.place) + '</em><b>' + esc(x.title) + '</b></li>'; }).join('');
