@@ -228,7 +228,8 @@ h1, h2, h3 { font-feature-settings: "palt"; }
 .sp-tier.t-partner .sp-tier-h span { color: #fff; }
 .t-partner .sp-logos { grid-template-columns: minmax(0, 360px); }
 .t-partner .sp-logo { height: 110px; padding: 14px 20px; }
-.t-partner .sp-logo img { max-height: 80px; }
+.t-partner .sp-logo img { max-height: 84px; max-width: 100%; }
+.sp-tier-note { font-size: 12px; color: var(--ink-muted); line-height: 1.7; margin-top: 8px; }
 .t-partner .sp-logo:has(.lg-pend) { border: 2px dashed var(--orange); background: var(--orange-tint); padding: 10px; }
 .lg-pend { display: grid; place-items: center; gap: 2px; text-align: center; width: 100%; }
 .lg-pend i { font-style: normal; font-family: Inter, sans-serif; font-size: 22px; font-weight: 900; letter-spacing: .25em; color: var(--orange); line-height: 1; }
@@ -1316,10 +1317,10 @@ window.SUMMIT = {
     { id: "gold",     name: "ゴールド",     en: "GOLD",     count: 3, hero: false, foot: true,  list: [] },
     { id: "silver",   name: "シルバー",     en: "SILVER",   count: 4, hero: false, foot: false, list: [] },
     { id: "bronze",   name: "ブロンズ",     en: "BRONZE",   count: 6, hero: false, foot: false, list: [] },
-    // 協力団体：トビタテはロゴデータ提供前のため名前で表示。提供後に logo: "img/summit2027/partner_tobitate.png" を足す
+    // 協力団体：トビタテ！留学JAPANは日本学生支援機構からロゴ掲載の承認済み（2026-12-04）。ガイドライン上、ロゴと注釈（note）はセットで表示する
     { id: "partner",  name: "協力団体",     en: "PARTNER",  count: 1, hero: false, foot: false, empty: "協力団体", list: [
-      { name: "トビタテ！留学JAPAN", org: "文部科学省", pending: true }
-    ] }
+      { name: "トビタテ！留学JAPAN", org: "文部科学省", logo: "img/summit2027/partner_tobitate.png", url: "https://tobitate-mext.jasso.go.jp/" }
+    ], note: "※学生団体NEXYは留学促進キャンペーン「トビタテ！留学JAPAN」の趣旨に賛同しています" }
     // list の例：{ name: "株式会社〇〇", logo: "img/summit2027/sponsor_xxx.png", url: "https://..." }
   ],
   // タイムテーブル（2026サイトと同じ表形式）
@@ -1865,7 +1866,7 @@ window.SUMMIT = {
       if (t.hero && S.draft) heroHtml += '<span class="hs">LOGO</span>';
       if (S.draft && t.foot) footHtml += '<span class="fs">LOGO</span>';
     }
-    tiersHtml += '<div class="sp-tier t-' + t.id + (t.list.length ? '' : ' is-vacant') + '"><div class="sp-tier-h"><span>' + esc(t.en) + '</span><b>' + esc(t.name) + '</b></div><div class="sp-logos">' + logos + '</div></div>';
+    tiersHtml += '<div class="sp-tier t-' + t.id + (t.list.length ? '' : ' is-vacant') + '"><div class="sp-tier-h"><span>' + esc(t.en) + '</span><b>' + esc(t.name) + '</b></div><div class="sp-logos">' + logos + '</div>' + (t.note ? '<p class="sp-tier-note">' + esc(t.note) + '</p>' : '') + '</div>';
   });
   document.getElementById('sponsorTiers').innerHTML = tiersHtml;
   var hs = document.getElementById('heroSponsors');
