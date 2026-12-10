@@ -231,8 +231,12 @@ h1, h2, h3 { font-feature-settings: "palt"; }
 .t-support .sp-logos { grid-template-columns: minmax(0, 360px); }
 .t-support .sp-logo { height: 110px; padding: 14px 20px; }
 .t-support .sp-logo img { max-height: 60px; max-width: 100%; }
-.sp-desc { font-size: 13px; color: var(--ink-muted); line-height: 1.8; margin-top: 10px; max-width: 720px; }
-.sp-desc b { display: block; color: var(--navy); font-size: 14px; margin-bottom: 2px; }
+button.sp-logo { position: relative; width: 100%; font: inherit; cursor: pointer; transition: border-color .2s, box-shadow .2s; }
+button.sp-logo:hover { border-color: var(--teal); box-shadow: 0 6px 18px rgba(2,16,43,.10); }
+.sp-more { position: absolute; right: 8px; bottom: 6px; font-size: 11px; font-weight: 700; color: var(--teal-deep); }
+.sdm .pm-vis { background: #fff; display: grid; place-items: center; padding: 24px; min-height: 200px; }
+.sdm .pm-vis img { position: static; width: auto; height: auto; max-width: 100%; max-height: 120px; object-fit: contain; }
+.sdm-desc { line-height: 1.9; margin-top: 10px; }
 .sp-tier.t-partner .sp-tier-h span { color: #fff; }
 .t-partner .sp-logos { grid-template-columns: minmax(0, 360px); }
 .t-partner .sp-logo { height: 110px; padding: 14px 20px; }
@@ -1785,6 +1789,17 @@ window.SUMMIT = {
     </div>
   </div>
 </div>
+<div class="pm spm sdm" id="sdm" role="dialog" aria-modal="true" aria-labelledby="sdmTitle" aria-hidden="true">
+  <div class="pm-box">
+    <button class="pm-close" type="button" aria-label="閉じる">×</button>
+    <figure class="pm-vis" id="sdmVis"></figure>
+    <div class="pm-body">
+      <div class="pm-tags" id="sdmTags"></div>
+      <h3 id="sdmTitle"></h3>
+      <p class="sdm-desc" id="sdmDesc"></p>
+    </div>
+  </div>
+</div>
 </main>
 
 <div class="foot-sponsors" aria-label="協賛企業"><div class="wrap" id="footSponsors"></div></div>
@@ -1878,10 +1893,10 @@ window.SUMMIT = {
   function logoInner(x) { return x.logo ? '<img src="' + esc(x.logo) + '" alt="' + esc(x.name) + '" loading="lazy">' : (x.pending ? '<span class="lg-pend"><i>LOGO</i><b>ここにロゴが入ります</b><small>' + esc(x.name) + '（' + esc(x.org) + '）</small></span>' : x.org ? '<span class="lg-txt"><small>' + esc(x.org) + '</small>' + esc(x.name) + '</span>' : esc(x.name)); }
   var tiersHtml = '', heroHtml = '', footHtml = '';
   S.sponsors.forEach(function (t) {
-    var logos = '', descs = '';
-    t.list.forEach(function (x) {
-      if (x.desc) descs += '<p class="sp-desc"><b>' + esc(x.name) + '</b>' + esc(x.desc) + '</p>';
-      logos += x.url ? '<a class="sp-logo" href="' + esc(x.url) + '" target="_blank" rel="noopener">' + logoInner(x) + '</a>' : '<div class="sp-logo">' + logoInner(x) + '</div>';
+    var logos = '', ti = S.sponsors.indexOf(t);
+    t.list.forEach(function (x, xi) {
+      if (x.desc) logos += '<button type="button" class="sp-logo" data-sd="' + ti + ':' + xi + '" aria-label="' + esc(x.name) + ' の詳細を見る">' + logoInner(x) + '<span class="sp-more">詳細を見る</span></button>';
+      else logos += x.url ? '<a class="sp-logo" href="' + esc(x.url) + '" target="_blank" rel="noopener">' + logoInner(x) + '</a>' : '<div class="sp-logo">' + logoInner(x) + '</div>';
       if (t.hero) heroHtml += '<span class="hs">' + logoInner(x) + '</span>';
       if (t.foot) footHtml += '<span class="fs">' + logoInner(x) + '</span>';
     });
@@ -1890,9 +1905,25 @@ window.SUMMIT = {
       if (t.hero && S.draft) heroHtml += '<span class="hs">LOGO</span>';
       if (S.draft && t.foot) footHtml += '<span class="fs">LOGO</span>';
     }
-    tiersHtml += '<div class="sp-tier t-' + t.id + (t.list.length ? '' : ' is-vacant') + '"><div class="sp-tier-h"><span>' + esc(t.en) + '</span><b>' + esc(t.name) + '</b></div><div class="sp-logos">' + logos + '</div>' + descs + (t.note ? '<p class="sp-tier-note">' + esc(t.note) + '</p>' : '') + '</div>';
+    tiersHtml += '<div class="sp-tier t-' + t.id + (t.list.length ? '' : ' is-vacant') + '"><div class="sp-tier-h"><span>' + esc(t.en) + '</span><b>' + esc(t.name) + '</b></div><div class="sp-logos">' + logos + '</div>' + (t.note ? '<p class="sp-tier-note">' + esc(t.note) + '</p>' : '') + '</div>';
   });
   document.getElementById('sponsorTiers').innerHTML = tiersHtml;
+  // 協賛・後援の詳細モーダル（desc がある団体はロゴを押すと説明が出る）
+  (function () {
+    var m = document.getElementById('sdm'), last = null;
+    function close() { m.classList.remove('open'); m.setAttribute('aria-hidden', 'true'); document.body.classList.remove('pm-lock'); if (last) last.focus(); }
+    document.getElementById('sponsorTiers').addEventListener('click', function (e) {
+      var b = e.target.closest('[data-sd]'); if (!b) return;
+      var k = b.getAttribute('data-sd').split(':'), t = S.sponsors[+k[0]], x = t.list[+k[1]]; last = b;
+      document.getElementById('sdmVis').innerHTML = x.logo ? '<img src="' + esc(x.logo) + '" alt="' + esc(x.name) + '">' : '';
+      document.getElementById('sdmTags').innerHTML = '<span>' + esc(t.name) + '</span>';
+      document.getElementById('sdmTitle').textContent = x.name;
+      document.getElementById('sdmDesc').textContent = x.desc;
+      m.classList.add('open'); m.setAttribute('aria-hidden', 'false'); document.body.classList.add('pm-lock'); m.querySelector('.pm-close').focus();
+    });
+    m.addEventListener('click', function (e) { if (e.target === m || e.target.closest('.pm-close')) close(); });
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && m.classList.contains('open')) close(); });
+  })();
   var hs = document.getElementById('heroSponsors');
   if (heroHtml) hs.innerHTML = '<span class="lbl">SUPPORTED BY</span>' + heroHtml; else hs.remove();
   var fsEl = document.getElementById('footSponsors');
