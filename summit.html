@@ -226,6 +226,13 @@ h1, h2, h3 { font-feature-settings: "palt"; }
 .sp-tier.t-silver   { --tc: #C0C0C0; --tb: #C0C0C0; }
 .sp-tier.t-bronze   { --tc: #CD7F32; --tb: #CD7F32; }
 .sp-tier.t-partner { --tc: var(--navy); --tb: var(--navy-soft); margin-top: 30px; }
+.sp-tier.t-support { --tc: var(--teal-deep); --tb: var(--teal-soft); margin-top: 30px; }
+.sp-tier.t-support .sp-tier-h span { color: #fff; }
+.t-support .sp-logos { grid-template-columns: minmax(0, 360px); }
+.t-support .sp-logo { height: 110px; padding: 14px 20px; }
+.t-support .sp-logo img { max-height: 60px; max-width: 100%; }
+.sp-desc { font-size: 13px; color: var(--ink-muted); line-height: 1.8; margin-top: 10px; max-width: 720px; }
+.sp-desc b { display: block; color: var(--navy); font-size: 14px; margin-bottom: 2px; }
 .sp-tier.t-partner .sp-tier-h span { color: #fff; }
 .t-partner .sp-logos { grid-template-columns: minmax(0, 360px); }
 .t-partner .sp-logo { height: 110px; padding: 14px 20px; }
@@ -1327,6 +1334,11 @@ window.SUMMIT = {
     { id: "gold",     name: "ゴールド",     en: "GOLD",     count: 3, hero: false, foot: true,  list: [] },
     { id: "silver",   name: "シルバー",     en: "SILVER",   count: 4, hero: false, foot: false, list: [] },
     { id: "bronze",   name: "ブロンズ",     en: "BRONZE",   count: 6, hero: false, foot: false, list: [] },
+    // 後援：孫正義育英財団（2026-12-11 本人より後援決定の連絡）。紹介文は2026年版サイトの原文のまま
+    { id: "support",  name: "後援",         en: "SUPPORT",  count: 1, hero: false, foot: false, list: [
+      { name: "公益財団法人 孫正義育英財団", logo: "img/summit2027/support_son_foundation.png",
+        desc: "公益財団法人 孫正義育英財団は、「高い志」と「異能」を持つ若者が才能を最大限に発揮し、人類の未来に貢献できる人材へ成長することを目的に設立された財団です。資金支援に加え、学びや交流の機会、活動拠点の提供などを通じて、未来を切り拓く次世代リーダーの挑戦を支援しています。" }
+    ] },
     // 協力団体：トビタテ！留学JAPANは日本学生支援機構からロゴ掲載の承認済み（2026-12-04）。ガイドライン上、ロゴと注釈（note）はセットで表示する
     { id: "partner",  name: "協力団体",     en: "PARTNER",  count: 1, hero: false, foot: false, empty: "協力団体", list: [
       { name: "トビタテ！留学JAPAN", org: "文部科学省", logo: "img/summit2027/partner_tobitate.png", url: "https://tobitate-mext.jasso.go.jp/" }
@@ -1866,8 +1878,9 @@ window.SUMMIT = {
   function logoInner(x) { return x.logo ? '<img src="' + esc(x.logo) + '" alt="' + esc(x.name) + '" loading="lazy">' : (x.pending ? '<span class="lg-pend"><i>LOGO</i><b>ここにロゴが入ります</b><small>' + esc(x.name) + '（' + esc(x.org) + '）</small></span>' : x.org ? '<span class="lg-txt"><small>' + esc(x.org) + '</small>' + esc(x.name) + '</span>' : esc(x.name)); }
   var tiersHtml = '', heroHtml = '', footHtml = '';
   S.sponsors.forEach(function (t) {
-    var logos = '';
+    var logos = '', descs = '';
     t.list.forEach(function (x) {
+      if (x.desc) descs += '<p class="sp-desc"><b>' + esc(x.name) + '</b>' + esc(x.desc) + '</p>';
       logos += x.url ? '<a class="sp-logo" href="' + esc(x.url) + '" target="_blank" rel="noopener">' + logoInner(x) + '</a>' : '<div class="sp-logo">' + logoInner(x) + '</div>';
       if (t.hero) heroHtml += '<span class="hs">' + logoInner(x) + '</span>';
       if (t.foot) footHtml += '<span class="fs">' + logoInner(x) + '</span>';
@@ -1877,7 +1890,7 @@ window.SUMMIT = {
       if (t.hero && S.draft) heroHtml += '<span class="hs">LOGO</span>';
       if (S.draft && t.foot) footHtml += '<span class="fs">LOGO</span>';
     }
-    tiersHtml += '<div class="sp-tier t-' + t.id + (t.list.length ? '' : ' is-vacant') + '"><div class="sp-tier-h"><span>' + esc(t.en) + '</span><b>' + esc(t.name) + '</b></div><div class="sp-logos">' + logos + '</div>' + (t.note ? '<p class="sp-tier-note">' + esc(t.note) + '</p>' : '') + '</div>';
+    tiersHtml += '<div class="sp-tier t-' + t.id + (t.list.length ? '' : ' is-vacant') + '"><div class="sp-tier-h"><span>' + esc(t.en) + '</span><b>' + esc(t.name) + '</b></div><div class="sp-logos">' + logos + '</div>' + descs + (t.note ? '<p class="sp-tier-note">' + esc(t.note) + '</p>' : '') + '</div>';
   });
   document.getElementById('sponsorTiers').innerHTML = tiersHtml;
   var hs = document.getElementById('heroSponsors');
