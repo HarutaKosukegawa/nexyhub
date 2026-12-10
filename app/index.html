@@ -356,6 +356,30 @@ main{padding:0 16px 16px}
 .show .hint{position:static;margin-top:14px;font-size:12px;color:rgba(255,255,255,.7);text-align:center}
 .show{grid-auto-flow:row;align-content:center}
  .pf{display:grid;gap:8px;width:100%;text-align:left;margin-top:12px;position:relative}
+.pc2{display:grid;gap:10px;text-align:left;width:100%;position:relative}
+.pc2-top{display:grid;grid-template-columns:auto minmax(0,1fr);gap:14px;align-items:center}
+.pc2-top .av{width:84px;height:84px;font-size:32px;box-shadow:0 0 0 3px var(--teal)}
+.pc2-top h3,.pc2-top h2{font-size:22px;font-weight:900;margin:0;line-height:1.25}
+.pc2-ti{display:block;font-size:13.5px;font-weight:700;color:var(--teal-deep);margin-top:3px;overflow-wrap:anywhere}
+.pc2-meta{display:flex;flex-wrap:wrap;gap:6px;margin-top:7px;align-items:center}
+.pc2-want{background:var(--orange);color:#fff;border-radius:18px;padding:14px 16px}
+.pc2-want small{display:block;font-size:11.5px;font-weight:900;opacity:.9;letter-spacing:.04em}
+.pc2-want p{margin:4px 0 0;font-size:19px;font-weight:900;line-height:1.45;overflow-wrap:anywhere}
+.pc2-want.none{background:transparent;color:var(--muted);border:2px dashed var(--line)}.pc2-want.none p{font-size:14px;font-weight:700}
+.pc2-blk{border-radius:16px;padding:12px 14px;background:var(--teal-tint)}
+.pc2-blk small{display:block;font-size:11.5px;font-weight:900;color:var(--teal-deep);letter-spacing:.04em}
+.pc2-blk p{margin:3px 0 0;font-size:15px;font-weight:700;line-height:1.6;color:var(--ink);overflow-wrap:anywhere}
+.pc2-can{background:#EFEDFF}.pc2-can small{color:#5B4BC4}
+.pc2-com{display:flex;flex-wrap:wrap;gap:6px;align-items:center;border:2px solid var(--teal);background:var(--surface-2);border-radius:14px;padding:9px 12px;font-size:13px;font-weight:900;color:var(--teal-deep)}
+.prof-hero .pc2-top .av{width:84px;height:84px;font-size:32px;box-shadow:0 0 0 3px var(--teal)}.prof-hero .pc2-top h2{margin:0;font-size:22px}
+.pc2 .tags{justify-content:flex-start;margin:0}
+.pc2 .sns{justify-content:flex-start}.pc2 .sns a{min-height:48px;font-size:15px;padding:0 18px}
+.codewarn{margin-top:6px;background:var(--orange);color:#fff;border-radius:16px;padding:14px 16px;display:grid;gap:4px}
+.codewarn b{font-size:19px;font-weight:900;line-height:1.35}.codewarn span{font-size:13px;font-weight:700;opacity:.95;line-height:1.5}
+.codebox.big{border:3px solid var(--orange);background:#FFF4EE}.codebox.big span{font-size:clamp(20px,7vw,30px);white-space:nowrap}.codedl{display:flex!important;justify-content:center;align-items:center;text-decoration:none!important}.codebox small{display:block;font-size:12px;font-weight:900;color:var(--orange);margin-bottom:6px}
+.codeimg{display:block;width:100%;max-width:340px;margin:12px auto 0;border-radius:14px}
+.codeok{display:flex;gap:10px;align-items:flex-start;margin-top:12px;font-size:14px;font-weight:700}.codeok input{width:22px;height:22px;flex:none;accent-color:var(--orange)}
+.codesec{border:2px solid var(--orange)!important}
 .pf-2{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:8px}
 .pf-c{border-radius:14px;padding:10px 12px;background:var(--surface-2);min-width:0}
 .pf-c small{display:block;font-size:11px;font-weight:900;letter-spacing:.04em;margin-bottom:3px}
@@ -1278,7 +1302,7 @@ function filteredPeople(){
     if(ptag==="ok"&&!p.open)return false;
     if(ptag!=="all"&&ptag!=="talk"&&ptag!=="ok"&&!(p.tags||[]).includes(ptag))return false;
     if(!q)return true;
-    return [p.name,p.title,p.doing,p.want,(p.tags||[]).join(" ")].join(" ").toLowerCase().includes(q);
+    return [p.name,p.title,p.doing,p.want,p.can||"",(p.tags||[]).join(" ")].join(" ").toLowerCase().includes(q);
   });
 }
 function pcardHTML(p){const me=p.id===uid;
@@ -1299,6 +1323,19 @@ function pfRows(p,o){o=o||{};const none='<span class="pf-none">まだ書いて�
     <div class="pf-c pf-wn"><small>話したいこと</small><p>${p.want?esc(p.want):none}</p></div>
     <div class="pf-c pf-tg"><small>テーマ</small>${(p.tags||[]).length?`<div class="tags">${p.tags.map(tagChip).join("")}</div>`:`<p>${none}</p>`}</div>
     <div class="pf-c pf-sn"><small>SNS</small>${snsHTML(p)||`<p>${none}</p>`}</div>
+  </div>`}
+function pcHTML(p,o){o=o||{};const me=p.id===uid;const mine=myProfile();
+  const com=!me&&mine?(p.tags||[]).filter(t=>(mine.tags||[]).includes(t)):[];
+  const H=o.h2?"h2":"h3";
+  return `<div class="pc2">
+    <div class="pc2-top">${avatar(p,"l")}<div><${H}>${esc(p.name)}</${H}>${p.title?`<span class="pc2-ti">${esc(p.title)}</span>`:""}
+      <div class="pc2-meta">${p.grade?gradeChip(p.grade):""}${p.open?'<span class="okb">話しかけてOK</span>':""}</div></div></div>
+    ${p.want?`<div class="pc2-want"><small>${me?"わたしのやりたいこと":"この人のやりたいこと"}</small><p>${esc(p.want)}</p></div>`:me?`<div class="pc2-want none"><p>「やりたいこと」を書くと、同じ思いの人が見つけてくれます。編集から書けます。</p></div>`:""}
+    ${p.doing?`<div class="pc2-blk"><small>いま、やっていること</small><p>${esc(p.doing)}</p></div>`:""}
+    ${p.can?`<div class="pc2-blk pc2-can"><small>手伝えること・相談にのれること</small><p>${esc(p.can)}</p></div>`:""}
+    ${com.length?`<div class="pc2-com">あなたとの共通点 ${com.map(tagChip).join("")}</div>`:""}
+    ${(p.tags||[]).length?`<div class="tags">${p.tags.map(tagChip).join("")}</div>`:""}
+    ${snsHTML(p)}
   </div>`}
 const tagChip=t=>`<span class="tg" data-t="1" style="--tc:${TCOL[t]||"var(--fac)"}">${esc(t)}</span>`;
 const ICO={eye:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="8.5" r="3.3"/><path d="M3 20c.6-3.6 3-5.6 6-5.6s5.4 2 6 5.6"/><path d="M16 6.5h5M18.5 4v5"/></svg>',
@@ -1538,8 +1575,7 @@ function vMy(){
   const tl=people.filter(p=>talk.has(p.id));
   const c=clashSet(plan);
   const Q=FAQ;
-  const hero=mine?`<section class="prof-hero">${avatar(mine,"")}<h2>${esc(mine.name)}</h2>
-      ${pfRows(mine)}
+  const hero=mine?`<section class="prof-hero">${pcHTML(mine,{h2:1})}
       <div class="go"><button class="btn o" data-show="1">カードを見せる</button><button class="btn s" data-reg="1">編集する</button></div>
       <button class="oksw" role="switch" aria-checked="${!!mine.open}" data-okswitch="1"><span><b>話しかけてOK</b><span>オンにすると、参加者一覧に緑の印が付きます</span></span><i class="sw" aria-hidden="true"></i></button></section>`:
     `<section class="prof-hero prof-empty"><span class="av" aria-hidden="true">？</span><h2>プロフィールを作ろう</h2><p class="dg">写真・名前・やっていることを載せると、話しかけてもらいやすくなります</p>
@@ -1555,7 +1591,7 @@ function vMy(){
   <section class="sec" id="mPlan"><div class="sec-h"><h2>予定 <span class="note">${plan.length}件</span></h2></div>
     ${plan.length?(c.size?'<p class="warn">時間が重なっている予定があります（オレンジ枠）</p>':"")+timeline(plan,c):
       `<div class="empty"><span>プログラムの星を押すと、時間順に並びます。</span><button class="btn s" data-tab="prog">プログラムを見る</button></div>`}</section>
-  ${mine?`<section class="sec"><div class="panel" style="display:grid;gap:8px"><b style="font-size:14px">引き継ぎコード</b><span class="note">機種変更や別のブラウザでも、このコードで今のカードに戻れます。</span><button class="btn s" data-showcode="1">コードを表示する</button></div></section>`:""}
+  ${mine?`<section class="sec"><div class="panel codesec" style="display:grid;gap:8px"><b style="font-size:15px">引き継ぎコード（なくすと戻れません）</b><span class="note">機種変更・別のブラウザ・履歴を消したときは、このコードでしか今のカードに戻れません。まだ保存していない人は、今すぐスクリーンショットしてください。</span><button class="btn o" data-showcode="1">コードを表示して保存する</button></div></section>`:""}
   <section class="sec"><div class="panel a2hs"><b style="font-size:14px">ホーム画面に追加</b><span class="note">アプリのように開けて、会場で電波が弱くてもプログラムとマップを見られます。</span><button class="btn s" data-a2hs="1">追加のしかた</button></div></section>
   <section class="sec"><div class="sec-h"><h2>ヘルプ</h2></div>${Q.map(q=>`<details><summary>${q[0]}</summary><p>${q[1]}</p></details>`).join("")}</section>
   <section class="sec"><div class="sec-h"><h2>開催概要</h2></div><div class="panel kv">
@@ -1613,8 +1649,7 @@ function openSession(id){const x=S.find(s=>s.id===id);if(!x||x.lunch)return;cons
       ${x.zone?`<button class="btn s" data-tab="map" data-zone-go="${x.zone}">マップで見る</button>`:""}
       ${x.q?'<button class="btn s full" disabled>質問を送る（当日ここから送れます）</button>':x.ws?'<button class="btn s full" disabled>予約（告知時に公開）</button>':""}</div>`,x.t)}
 function openPerson(id,confirmDel){const p=people.find(q=>q.id===id);if(!p)return;if(!isMember()&&p.id!==uid){openRegister();return}const me=p.id===uid;
-  openSheet(`<div class="prof">${avatar(p,"l")}<h3>${esc(p.name)}</h3>${p.open?'<span class="okb">話しかけてOK</span>':""}</div>
-    ${pfRows(p)}
+  openSheet(`${pcHTML(p)}
     <div class="tip">当日は交流ラウンジや、やりたいウォールの前で声をかけてみよう。</div>
     <div class="acts">${me?`<button class="btn p full" data-reg="1">カードを編集する</button>`:
       `<button class="btn ${talk.has(p.id)?"s":"o"} full" data-talk2="${esc(p.id)}">${talk.has(p.id)?"話したい人から外す":"話したい人に追加"}</button>`}
@@ -1625,7 +1660,7 @@ function openPerson(id,confirmDel){const p=people.find(q=>q.id===id);if(!p)retur
 let draftPhoto="",photoChanged=false;
 function openRegister(confirmDel){
   if(apiOK===false){openSheet(`<h3>参加者登録</h3><p class="d">${apiSetup?"参加者登録はまだ受付前です。受付が始まったら、このページとSNSでお知らせします。":"いまサーバーにつながりません。電波の良いところで開き直してください。"}</p><div class="acts"><button class="btn s full" data-close="1">閉じる</button></div>`,"参加者登録");return}
-  const p=myProfile()||{name:"",title:"",doing:"",want:"",grade:"",tags:[],photo:""};
+  const p=myProfile()||{name:"",title:"",doing:"",want:"",can:"",grade:"",tags:[],photo:""};
   if(!confirmDel){draftPhoto="";photoChanged=false}
   const curPh=draftPhoto||(!photoChanged&&photoURL(p));
   const prev=curPh?`<img class="av m" id="phPrev" src="${curPh}" alt="選んだ写真">`:`<span class="av m" id="phPrev" aria-hidden="true">${esc((p.name||"?").charAt(0)||"?")}</span>`;
@@ -1640,7 +1675,8 @@ function openRegister(confirmDel){
     <fieldset class="fld"><legend>年齢<em>必須</em></legend><div class="grpick">${GRADES.map(([g,c],i)=>`<label style="--gc:${c}"><input type="radio" name="fGrade" id="gr${i}" value="${g}" ${p.grade===g?"checked":""}><span>${g}</span></label>`).join("")}</div><span class="hp">カードと参加者一覧に表示されます</span></fieldset>
     <div class="fld"><label for="fTitle">肩書<em>必須</em></label><input type="text" id="fTitle" maxlength="30" value="${esc(p.title)}" placeholder="例：高校2年／学生団体〇〇 代表"><span class="hp">学校名は書かなくてOK</span></div>
     <div class="fld"><label for="fDoing">何をしているか<em>必須</em></label><textarea id="fDoing" rows="4" maxlength="100" placeholder="例：地元の商店街で、高校生が企画するお祭りを運営しています。&#10;例：中高生向けに、無料のプログラミング教室を開いています。&#10;例：会社で、地方の工場にAIを導入する仕事をしています。">${esc(p.doing)}</textarea><span class="hp">会社名や役職だけだと伝わりにくいので、「誰に・何を」しているかを書くと話しかけてもらいやすくなります</span></div>
-    <div class="fld"><label for="fWant">やりたいこと・話したいテーマ<em>任意</em></label><input type="text" id="fWant" maxlength="40" value="${esc(p.want)}" placeholder="例：一緒にPodcastをやる仲間がほしい"></div>
+    <div class="fld"><label for="fWant">やりたいこと・話したいテーマ<em>任意</em></label><input type="text" id="fWant" maxlength="40" value="${esc(p.want)}" placeholder="例：一緒にPodcastをやる仲間がほしい"><span class="hp">カードでいちばん大きく表示されます</span></div>
+    <div class="fld"><label for="fCan">手伝えること・相談にのれること<em>任意</em></label><input type="text" id="fCan" maxlength="60" value="${esc(p.can||"")}" placeholder="例：動画編集なら手伝えます／留学の相談にのれます"><span class="hp">書いておくと、話しかけるきっかけになります</span></div>
     <fieldset class="fld"><legend>SNS<em>任意</em></legend><div class="snsf">
       <label class="srow s-ig" for="fIg"><span><i></i>Instagram</span><input type="text" id="fIg" value="${esc(p.ig||"")}" placeholder="@なしのID" autocapitalize="none" autocorrect="off" spellcheck="false" maxlength="60"></label>
       <label class="srow s-x" for="fX"><span><i></i>X</span><input type="text" id="fX" value="${esc(p.x||"")}" placeholder="@なしのID" autocapitalize="none" autocorrect="off" spellcheck="false" maxlength="60"></label>
@@ -1670,7 +1706,7 @@ function onPhoto(e){
 }
 async function onSave(e){
   e.preventDefault();const err=$("fErr");err.textContent="";
-  const v={name:$("fName").value.trim(),title:$("fTitle").value.trim(),doing:$("fDoing").value.trim(),want:$("fWant").value.trim(),grade:(document.querySelector('input[name="fGrade"]:checked')||{}).value||"",ig:cleanHandle($("fIg").value),x:cleanHandle($("fX").value),tt:cleanHandle($("fTt").value),
+  const v={name:$("fName").value.trim(),title:$("fTitle").value.trim(),doing:$("fDoing").value.trim(),want:$("fWant").value.trim(),can:$("fCan").value.trim(),grade:(document.querySelector('input[name="fGrade"]:checked')||{}).value||"",ig:cleanHandle($("fIg").value),x:cleanHandle($("fX").value),tt:cleanHandle($("fTt").value),
     tags:[...document.querySelectorAll(".tagpick input:checked")].map(i=>i.value).slice(0,3)};
   if(!v.name||!v.title||!v.doing){err.textContent="名前・肩書・何をしているかを入力してください";return}
   if(!v.grade){err.textContent="年齢（中学生・高校生・大学生・大人）を選んでください";return}
@@ -1689,11 +1725,12 @@ async function onSave(e){
 document.addEventListener("click",async e=>{
   if(e.target.closest("a[href]"))return;
   if(e.target.matches(".scrim")||e.target.closest("[data-close]")){closeSheet();return}
-  const t=e.target.closest("[data-staff-add],[data-staff-rm],[data-staff-rm-yes],[data-mapzoom],[data-restore],[data-showcode],[data-copycode],[data-admlogin],[data-admlogout],[data-a2hs],[data-notices],[data-adm-kind],[data-adm-check],[data-adm-back],[data-adm-send],[data-adm-ndel],[data-adm-ndel-yes],[data-adm-pdel],[data-adm-pdel-yes],[data-preview],[data-vfocus],[data-okswitch],[data-jump],[data-ai],[data-aiq],[data-tab],[data-pv],[data-theme-go],[data-pf],[data-kf],[data-show],[data-unshow],[data-mv],[data-now],[data-star],[data-star2],[data-open],[data-zone],[data-ptag],[data-talk],[data-talk2],[data-person],[data-reg],[data-rmphoto],[data-delask],[data-delme],[data-modask],[data-moddel],[data-pclogin]");if(!t)return;
+  const t=e.target.closest("[data-staff-add],[data-staff-rm],[data-staff-rm-yes],[data-mapzoom],[data-restore],[data-showcode],[data-codeimg],[data-copycode],[data-admlogin],[data-admlogout],[data-a2hs],[data-notices],[data-adm-kind],[data-adm-check],[data-adm-back],[data-adm-send],[data-adm-ndel],[data-adm-ndel-yes],[data-adm-pdel],[data-adm-pdel-yes],[data-preview],[data-vfocus],[data-okswitch],[data-jump],[data-ai],[data-aiq],[data-tab],[data-pv],[data-theme-go],[data-pf],[data-kf],[data-show],[data-unshow],[data-mv],[data-now],[data-star],[data-star2],[data-open],[data-zone],[data-ptag],[data-talk],[data-talk2],[data-person],[data-reg],[data-rmphoto],[data-delask],[data-delme],[data-modask],[data-moddel],[data-pclogin]");if(!t)return;
   const d=t.dataset;
   if(d.pclogin){pcFromMy=true;closeSheet();tab="staff";render();window.scrollTo(0,0);return}
   if(d.restore){openRestore();return}
   if(d.showcode){showCode(false);return}
+  if(d.codeimg){try{const u=codeImage();$("codeImgBox").innerHTML=`<img class="codeimg" src="${u}" alt="引き継ぎコードの画像"><p class="note" style="text-align:center;margin-top:6px">スマホは画像を長押しして「写真に保存」。パソコンは下のボタンで保存できます。</p><a class="btn s full codedl" download="NEXY_引き継ぎコード.png" href="${u}" style="margin-top:6px;width:100%">画像をダウンロード</a>`}catch(x){toast("画像にできませんでした。スクリーンショットしてください")}return}
   if(d.copycode){const c=myCode||"";try{await navigator.clipboard.writeText(c);toast("コードをコピーしました")}catch(x){const el=$("codeTxt");if(el){const r=document.createRange();r.selectNodeContents(el);const sl=getSelection();sl.removeAllRanges();sl.addRange(r)}toast("コードを長押ししてコピーしてください")}return}
   if(d.admlogin){openAdminLogin();return}
   if(d.admlogout){try{await api("admin_logout",{})}catch(x){}isAdmin=false;staffMe=null;staffList=null;tab="home";await loadPeople();render();toast("運営ログアウトしました");return}
@@ -2536,10 +2573,24 @@ document.querySelector(".app").classList.add("boot");setTimeout(()=>document.que
 render();
 /* ---------- code, restore, admin login, add to home ---------- */
 function showCode(isNew){if(!myCode)return;
-  openSheet(`<h3>${isNew?"登録できました":"引き継ぎコード"}</h3><p class="note">${isNew?"このブラウザでは、次からは開くだけで使えます。":""}機種変更・別のブラウザ・履歴を消したときは、このコードで戻れます。<b>スクショしておいてください。</b></p>
-    <div class="codebox"><span id="codeTxt">${esc(myCode)}</span></div>
-    <div class="acts"><button class="btn o" data-copycode="1">コピーする</button><button class="btn s" data-close="1">閉じる</button></div>
-    <p class="note" style="margin-top:10px">このコードを人に教えると、あなたのカードを編集できてしまいます。人には見せないでください。</p>`,"引き継ぎコード")}
+  openSheet(`<h3>${isNew?"登録できました":"引き継ぎコード"}</h3>
+    <div class="codewarn"><b>この画面を、今すぐスクリーンショットしてください</b><span>機種変更・別のブラウザ・履歴を消したときは、このコードでしか戻れません。運営も代わりに調べられません。</span></div>
+    <div class="codebox big"><small>あなたの引き継ぎコード</small><span id="codeTxt">${esc(myCode)}</span></div>
+    <div class="acts"><button class="btn o" data-codeimg="1">画像にして保存</button><button class="btn s" data-copycode="1">コピーする</button></div>
+    <div id="codeImgBox"></div>
+    ${isNew?`<label class="codeok"><input type="checkbox" id="codeOk"><span>スクリーンショットか画像で保存しました</span></label><button class="btn p full" id="codeDone" data-close="1" disabled style="margin-top:10px;width:100%">保存したので閉じる</button>`:`<div class="acts"><button class="btn s full" data-close="1">閉じる</button></div>`}
+    <p class="note" style="margin-top:10px">このコードを人に教えると、あなたのカードを編集できてしまいます。人には見せないでください。</p>`,"引き継ぎコード");
+  const ok=$("codeOk");if(ok)ok.addEventListener("change",()=>{$("codeDone").disabled=!ok.checked})}
+function codeImage(){const c=document.createElement("canvas");c.width=1080;c.height=1350;const g=c.getContext("2d");
+  g.fillStyle="#02102B";g.fillRect(0,0,1080,1350);g.fillStyle="#40BCB8";g.beginPath();g.arc(980,120,260,0,7);g.fill();
+  const f=(w,z)=>`${w} ${z}px "Noto Sans JP","Hiragino Sans",sans-serif`;g.textAlign="center";
+  g.fillStyle="#fff";g.font=f(900,54);g.fillText("NEXY 引き継ぎコード",540,330);
+  g.fillStyle="#F54600";g.beginPath();g.roundRect(80,430,920,260,40);g.fill();
+  g.fillStyle="#fff";g.font=f(900,84);g.fillText(myCode,540,590);
+  const nm=(myProfile()||{}).name||"";g.font=f(700,44);g.fillText(nm?nm+" さん":"",540,800);
+  g.font=f(500,34);g.fillStyle="rgba(255,255,255,.85)";["機種変更・別のブラウザでは","アプリの「前に登録した人はこちら」から","このコードを入れてください","人には見せないでください"].forEach((t,i)=>g.fillText(t,540,940+i*58));
+  g.font=f(700,32);g.fillStyle="#40BCB8";g.fillText("nexyhub.jp/app",540,1250);
+  return c.toDataURL("image/png")}
 function openRestore(){
   openSheet(`<h3>引き継ぎコードで戻る</h3><p class="note">登録したときに表示された12文字のコードを入れてください。</p>
     <form id="rsForm" novalidate><div class="fld"><label for="rsIn">引き継ぎコード</label><input id="rsIn" type="text" autocapitalize="characters" autocomplete="off" spellcheck="false" placeholder="例：K7QF-2M9X-ZP4D" maxlength="20" style="font-size:18px;letter-spacing:.08em;width:100%;border:1px solid var(--line);background:var(--bg);border-radius:10px;padding:12px"></div>
