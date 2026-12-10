@@ -204,7 +204,7 @@ const GRADES = ["中学生", "高校生", "大学生", "大人"];
 const TAG_OLD = { 起業: "起業・ビジネス", 国際: "国際・留学", 地域: "地域・まちづくり", 教育: "教育・学び", AI: "AI・テック" };
 function cleanProfile(b) {
   const p = {
-    name: str(b.name, 20), title: str(b.title, 30), doing: str(b.doing, 100), want: str(b.want, 40), can: str(b.can, 60),
+    name: str(b.name, 20), title: str(b.title, 30), doing: str(b.doing, 100), want: str(b.want, 40), can: str(b.can, 60), dream: str(b.dream, 60),
     tags: [...new Set((Array.isArray(b.tags) ? b.tags : []).map((t) => TAG_OLD[t] || t).filter((t) => TAGS.includes(t)))].slice(0, 3),
     ig: handle(b.ig), x: handle(b.x), tt: handle(b.tt), open: b.open !== false,
     grade: GRADES.includes(b.grade) ? b.grade : "",
@@ -217,7 +217,20 @@ async function body(req, max = 400000) {
   if (t.length > max) throw Object.assign(new Error("too large"), { status: 413 });
   try { return JSON.parse(t || "{}"); } catch { return {}; }
 }
-const publicPerson = (id, p) => ({ id, name: p.name, title: p.title, doing: p.doing, want: p.want, can: p.can || "", grade: p.grade || "", tags: p.tags, ig: p.ig, x: p.x, tt: p.tt, open: !!p.open, pv: p.pv || 0, updatedAt: p.updatedAt });
+// 「話した人」の記録（本人だけが見る）。id → { d: 日付, w: 会った場所, n: メモ }
+const cleanMet = (m) => {
+  const out = {};
+  if (!m || typeof m !== "object" || Array.isArray(m)) return out;
+  for (const k of Object.keys(m).slice(0, 500)) {
+    const v = m[k];
+    if (!/^[A-Za-z0-9_-]{1,64}$/.test(k) || !v || typeof v !== "object") continue;
+    const d = /^\d{4}-\d{2}-\d{2}$/.test(v.d) ? v.d : "";
+    if (!d) continue;
+    out[k] = { d, w: str(v.w, 30), n: str(v.n, 80) };
+  }
+  return out;
+};
+const publicPerson = (id, p) => ({ id, name: p.name, title: p.title, doing: p.doing, want: p.want, can: p.can || "", dream: p.dream || "", grade: p.grade || "", tags: p.tags, ig: p.ig, x: p.x, tt: p.tt, open: !!p.open, pv: p.pv || 0, updatedAt: p.updatedAt });
 
 const PEOPLE = "db/people.json", NOTICES = "db/notices.json";
 const EMPTY_PEOPLE = { people: {} }, EMPTY_NOTICES = { notices: [] };
@@ -309,7 +322,7 @@ async function route(req) {
       d.people[pid] = { ...prof, open: old.createdAt ? (b.profile.open === undefined ? old.open : prof.open) : true, pv: pv === undefined ? old.pv || 0 : pv, createdAt: old.createdAt || now, updatedAt: now };
     }, EMPTY_PEOPLE);
     if (b.prefs && typeof b.prefs === "object") {
-      const pr = { plan: (b.prefs.plan || []).map(String).slice(0, 60), talk: (b.prefs.talk || []).map(String).slice(0, 300), seen: +b.prefs.seen || 0 };
+      const pr = { plan: (b.prefs.plan || []).map(String).slice(0, 60), talk: (b.prefs.talk || []).map(String).slice(0, 300), met: cleanMet(b.prefs.met), seen: +b.prefs.seen || 0 };
       await s.write(`prefs/${pid}.json`, JSON.stringify(pr));
     }
     return json({ me: publicPerson(pid, db.people[pid]), code: fmtCode(useCode), created, role: admin ? "admin" : "member" }, 200, { "set-cookie": setCookie("nx", useCode) });
@@ -377,7 +390,7 @@ async function route(req) {
 
   if (a === "prefs") {
     if (!id) return err("未登録です", 401);
-    const pr = { plan: (b.plan || []).map(String).slice(0, 60), talk: (b.talk || []).map(String).slice(0, 300), seen: +b.seen || 0 };
+    const pr = { plan: (b.plan || []).map(String).slice(0, 60), talk: (b.talk || []).map(String).slice(0, 300), met: cleanMet(b.met), seen: +b.seen || 0 };
     await s.write(`prefs/${id}.json`, JSON.stringify(pr));
     return json({ ok: true });
   }
