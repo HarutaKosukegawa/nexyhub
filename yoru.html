@@ -170,6 +170,30 @@ section{padding:96px 0}
 .people-photos{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .people-photos img{width:100%;aspect-ratio:1/1;object-fit:cover;border-radius:12px}
 
+/* 大切にしていること */
+.values{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+.val{border-radius:14px;padding:26px 22px 24px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.1);border-top:4px solid var(--gold)}
+.val:nth-child(2){border-top-color:var(--teal)}.val:nth-child(3){border-top-color:var(--violet)}.val:nth-child(4){border-top-color:var(--orange)}
+.val .no{font-family:'Space Mono',monospace;font-size:12px;font-weight:700;color:rgba(255,255,255,.45)}
+.val h3{font-size:20px;font-weight:900;color:#fff;margin-top:6px;line-height:1.4}
+.val p{font-size:13.5px;color:var(--sub);margin-top:8px;line-height:1.75}
+.lead{font-size:15px;color:var(--sub);margin-top:10px}
+/* 参加のご案内 */
+.guide{margin-top:22px;display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.gi{border-radius:12px;padding:18px 20px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1)}
+.gi dt{font-size:12px;font-weight:900;color:var(--gold);letter-spacing:.06em}
+.gi dd{margin-top:4px;font-weight:900;font-size:16px;color:#fff;line-height:1.5}
+.gi dd small{display:block;font-weight:700;font-size:12.5px;color:var(--sub);margin-top:2px}
+/* よくある質問 */
+.faq{display:grid;gap:10px;max-width:860px}
+.faq details{border-radius:12px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1);padding:0 22px}
+.faq summary{cursor:pointer;list-style:none;padding:18px 0;font-weight:900;font-size:16px;color:#fff;display:flex;gap:12px;align-items:center}
+.faq summary::-webkit-details-marker{display:none}
+.faq summary::before{content:"Q";font-family:'Space Mono',monospace;color:var(--night);background:var(--gold);width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font-size:13px;flex-shrink:0}
+.faq summary::after{content:"+";margin-left:auto;font-family:'Space Mono',monospace;color:var(--gold);font-size:20px}
+.faq details[open] summary::after{content:"−"}
+.faq details p{padding:0 0 18px 38px;color:var(--sub);font-size:14.5px}
+.faq a{color:var(--gold);text-decoration:underline}
 /* 次回開催 */
 #next{position:relative}
 .next-grid{display:grid;grid-template-columns:1fr 1fr;gap:18px}
@@ -233,6 +257,8 @@ footer{background:#03060f;border-top:1px solid rgba(255,255,255,.06);margin-top:
   .flow .step:last-child{grid-column:span 2}
   .nums{grid-template-columns:1fr}
   .people{grid-template-columns:1fr}
+  .values{grid-template-columns:1fr 1fr}
+  .guide{grid-template-columns:1fr 1fr}
   .next-grid{grid-template-columns:1fr}
   .past{grid-template-columns:1fr}
   .corp{grid-template-columns:1fr;padding:26px 22px}
@@ -242,6 +268,7 @@ footer{background:#03060f;border-top:1px solid rgba(255,255,255,.06);margin-top:
   .flow{grid-template-columns:1fr}
   .flow .step:last-child{grid-column:auto}
   .ev{padding:24px 22px}
+  .values,.guide{grid-template-columns:1fr}
 }
 @media(prefers-reduced-motion:reduce){
   *{animation:none!important;transition:none!important}
@@ -259,7 +286,9 @@ footer{background:#03060f;border-top:1px solid rgba(255,255,255,.06);margin-top:
   <a href="/" class="nav-logo" aria-label="学生団体NEXY トップへ"><img src="/img/site/nexy_logo_student_white.png" alt="学生団体NEXY"></a>
   <ul class="nav-links">
     <li><a href="#about">概要</a></li>
+    <li><a href="#values">大切にしていること</a></li>
     <li><a href="#flow">当日の流れ</a></li>
+    <li><a href="#faq">よくある質問</a></li>
     <li><a href="#past">過去の開催</a></li>
     <li><a href="index.html">NEXYトップ</a></li>
     <li><a href="#next" class="cta">次回の開催</a></li>
@@ -269,7 +298,9 @@ footer{background:#03060f;border-top:1px solid rgba(255,255,255,.06);margin-top:
 <div class="mobile-nav" id="mobileNav">
   <a href="#next" onclick="toggleMenu()">次回の開催</a>
   <a href="#about" onclick="toggleMenu()">概要</a>
+  <a href="#values" onclick="toggleMenu()">大切にしていること</a>
   <a href="#flow" onclick="toggleMenu()">当日の流れ</a>
+  <a href="#faq" onclick="toggleMenu()">よくある質問</a>
   <a href="#past" onclick="toggleMenu()">過去の開催</a>
   <a href="index.html">NEXYトップ</a>
 </div>
@@ -322,6 +353,19 @@ footer{background:#03060f;border-top:1px solid rgba(255,255,255,.06);margin-top:
   </div>
 </section>
 
+<!-- 大切にしていること -->
+<section id="values">
+  <div class="wrap">
+    <div class="sec-head fi"><div class="sec-label">VALUES</div><h2 class="sec-title">大切にしていること</h2><p class="lead">「やりたい」を、ひとりにしない。そのために、この場では次の4つを約束にしています。</p></div>
+    <div class="values">
+      <div class="val fi"><div class="no">01</div><h3>否定しない</h3><p>考え途中の話も、まとまっていない思いも、最後まで聞きます。</p></div>
+      <div class="val fi" style="transition-delay:.06s"><div class="no">02</div><h3>自慢より、夢を語る</h3><p>これまでの実績ではなく、これからやりたいことを話します。</p></div>
+      <div class="val fi" style="transition-delay:.12s"><div class="no">03</div><h3>背景から、わかり合う</h3><p>結論だけでなく、そう考えるようになった理由を聞き合います。</p></div>
+      <div class="val fi" style="transition-delay:.18s"><div class="no">04</div><h3>対等に話す</h3><p>学年や肩書きに関係なく、同じ目線で語り合います。</p></div>
+    </div>
+  </div>
+</section>
+
 <!-- 当日の流れ -->
 <section id="flow">
   <div class="wrap">
@@ -353,11 +397,11 @@ footer{background:#03060f;border-top:1px solid rgba(255,255,255,.06);margin-top:
 <section id="people">
   <div class="wrap people">
     <div class="fi">
-      <div class="sec-head" style="margin-bottom:24px"><div class="sec-label">PARTICIPANTS</div><h2 class="sec-title">参加者の顔ぶれ</h2></div>
+      <div class="sec-head" style="margin-bottom:24px"><div class="sec-label">PARTICIPANTS</div><h2 class="sec-title">これまでの参加者</h2><p class="lead">高校生を中心に、大学生まで幅広い学生が参加しています。</p></div>
       <div class="tags">
-        <span>起業している学生</span><span>孫正義育英財団生</span><span>柳井正財団生</span>
-        <span>学生団体の代表</span><span>留学・海外経験者</span><span>イベントを主催する学生</span>
-        <span>やりたいことを探している学生</span>
+        <span>起業経験のある学生</span><span>孫正義育英財団 財団生</span><span>柳井正財団 奨学生</span>
+        <span>学生団体の代表</span><span>留学・海外での生活経験者</span><span>イベントの企画・運営経験者</span>
+        <span>これから挑戦したいことを探している学生</span>
       </div>
     </div>
     <div class="people-photos fi" style="transition-delay:.1s">
@@ -393,6 +437,14 @@ footer{background:#03060f;border-top:1px solid rgba(255,255,255,.06);margin-top:
         </dl>
       </div>
     </div>
+    <dl class="guide fi">
+      <div class="gi"><dt>参加費</dt><dd>無料</dd></div>
+      <div class="gi"><dt>対象</dt><dd>高校生・大学生</dd></div>
+      <div class="gi"><dt>申込</dt><dd>近日受付開始<small>開始はInstagramでお知らせします</small></dd></div>
+      <div class="gi"><dt>1/17 の会場</dt><dd>麻布台ヒルズ 森JPタワー<small>東京都港区麻布台1-3-1／東京メトロ日比谷線 神谷町駅直結</small></dd></div>
+      <div class="gi"><dt>3/13 の会場</dt><dd>株式会社オプト DIGITAL BASE<small>入館方法は参加が決まった方にご案内します</small></dd></div>
+      <div class="gi"><dt>終了後</dt><dd>19:30 に会場で解散<small>20:00 までに全員退館します</small></dd></div>
+    </dl>
     <div class="apply fi">
       <p>参加申込は近日受付を始めます<small>開始のお知らせはNEXYのInstagramで行います。</small></p>
       <a href="https://www.instagram.com/nexy.hub/" target="_blank" rel="noopener" class="btn btn-gold">Instagramを見る</a>
@@ -408,6 +460,20 @@ footer{background:#03060f;border-top:1px solid rgba(255,255,255,.06);margin-top:
       <a href="news.html#yoru3" class="pc fi"><img src="/img/yoru/g3_s.jpg" alt="第3回の集合写真" loading="lazy"><div class="b"><div class="v">VOL.03　2026.06.07</div><div class="h">孫正義育英財団（渋谷）</div><div class="m"><span>24名</span><span>満足度 4.79</span></div><div class="go">開催報告を見る</div></div></a>
       <a href="news.html#yoru2" class="pc fi" style="transition-delay:.06s"><img src="/img/yoru/g2_s.jpg" alt="第2回の集合写真" loading="lazy"><div class="b"><div class="v">VOL.02　2026.05.16</div><div class="h">ラクーンホールディングス</div><div class="m"><span>26名</span><span>満足度 4.86</span></div><div class="go">開催報告を見る</div></div></a>
       <a href="news.html#yoru1" class="pc fi" style="transition-delay:.12s"><img src="/img/yoru/g1_s.jpg" alt="第1回の集合写真" loading="lazy"><div class="b"><div class="v">VOL.01　2026.02.22</div><div class="h">TOMAP株式会社</div><div class="m"><span>34名</span><span>満足度 4.82</span></div><div class="go">開催報告を見る</div></div></a>
+    </div>
+  </div>
+</section>
+
+<!-- よくある質問 -->
+<section id="faq">
+  <div class="wrap">
+    <div class="sec-head fi"><div class="sec-label">FAQ</div><h2 class="sec-title">よくある質問</h2></div>
+    <div class="faq fi">
+      <details><summary>一人でも参加できますか</summary><p>はい。最初にアイスブレイクの時間を設けており、初対面同士でも話しやすい流れにしています。</p></details>
+      <details><summary>話したいことが決まっていなくても大丈夫ですか</summary><p>はい。考えがまとまっていない段階のまま来てください。活動のこと、悩み、将来のことなど、テーマは自由です。</p></details>
+      <details><summary>参加費はかかりますか</summary><p>かかりません。会場は企業のご厚意でお借りしており、参加者から費用はいただいていません。</p></details>
+      <details><summary>どのような人が参加していますか</summary><p>高校生を中心に、大学生も参加しています。すでに挑戦している学生も、これから何かを始めたい学生もいます。</p></details>
+      <details><summary>問い合わせはどこにすればよいですか</summary><p>NEXYの<a href="https://www.instagram.com/nexy.hub/" target="_blank" rel="noopener">Instagram</a>のメッセージ、または<a href="index.html#contact">お問い合わせフォーム</a>からご連絡ください。</p></details>
     </div>
   </div>
 </section>
