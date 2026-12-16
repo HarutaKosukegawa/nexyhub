@@ -342,7 +342,7 @@ async function route(req) {
     const email = normEmail(b.email);
     if (!validEmail(email)) return err("メールアドレスの形を確認してください");
     if (!mailReady()) return err("メール送信の設定がまだ終わっていません。運営の代表に連絡してください", 503);
-    if (!(await canLogin(email))) { await new Promise((r) => setTimeout(r, 600)); return err("このメールアドレスは運営メンバーに登録されていません。管理者に追加してもらってください", 403); }
+    if (!(await canLogin(email))) { await new Promise((r) => setTimeout(r, 600)); return err("ここは管理画面（お知らせ送信）用の入口です。運営メンバーのログインは、画面下の「運営」タブからしてください", 403); }
     const f = authFile(email);
     const cur = await s.read(f);
     const old = cur ? JSON.parse(cur.body.toString("utf8")) : null;
