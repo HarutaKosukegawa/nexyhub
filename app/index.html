@@ -1681,7 +1681,7 @@ function vMy(){
       `<div class="empty"><span>プログラムの星を押すと、時間順に並びます。</span><button class="btn s" data-tab="prog">プログラムを見る</button></div>`}</section>
   ${mine?`<section class="sec"><div class="panel codesec" style="display:grid;gap:8px"><b style="font-size:15px">引き継ぎコード（なくすと戻れません）</b><span class="note">機種変更・別のブラウザ・履歴を消したときは、このコードでしか今のカードに戻れません。まだ保存していない人は、今すぐスクリーンショットしてください。</span><button class="btn o" data-showcode="1">コードを表示して保存する</button></div></section>`:""}
   <section class="sec"><div class="panel a2hs"><b style="font-size:14px">ホーム画面に追加</b><span class="note">アプリのように開けて、会場で電波が弱くてもプログラムとマップを見られます。</span><button class="btn s" data-a2hs="1">追加のしかた</button></div></section>
-  <p style="text-align:center;margin-top:18px">${isAdmin?'<button class="note" data-tab="admin" style="text-decoration:underline;min-height:40px">管理画面を開く</button>':'<button class="note" data-admlogin="1" style="text-decoration:underline;min-height:40px">運営の方はこちら</button>'}</p>`;
+  <p style="text-align:center;margin-top:18px">${isAdmin?'<button class="note" data-tab="admin" style="text-decoration:underline;min-height:40px">管理画面を開く</button>':'<button class="note" data-admlogin="1" style="text-decoration:underline;min-height:40px">管理画面（お知らせ送信）の方はこちら</button>'}</p>`;
 }
 
 /* ---------- render ---------- */
@@ -1918,7 +1918,7 @@ function staffHTML(){const owner=staffMe&&staffMe.role==="owner";
       <div class="fld"><label for="sN">名前<em>任意</em></label><input id="sN" type="text" maxlength="20" placeholder="例：たろう"></div>
       <div class="fld"><label for="sR">役割</label><select id="sR" class="tin"><option value="staff">運営（お知らせ・メンバーの管理）</option><option value="owner">管理者（運営メンバーの追加・削除もできる）</option></select></div>
       <p class="err" id="sErr" role="alert"></p><button class="btn p" style="width:100%;min-height:46px" data-staff-add="1">運営メンバーに追加</button>
-      <p class="note">追加したら本人に「アプリのマイページ一番下『運営の方はこちら』から、このメールアドレスでログイン」と伝えてください。</p></div>`:`<p class="note" style="margin-top:8px">メンバーの追加・削除は管理者だけができます。</p>`}</section>`}
+      <p class="note">追加したら本人に「アプリのマイページ一番下『管理画面（お知らせ送信）の方はこちら』から、このメールアドレスでログイン」と伝えてください。</p></div>`:`<p class="note" style="margin-top:8px">メンバーの追加・削除は管理者だけができます。</p>`}</section>`}
 function vAdmin(){
   if(!isAdmin)return `<div class="sec empty"><span>この画面は管理者だけが使えます。</span></div>`;
   const n=people.length,ok=people.filter(p=>p.open).length,ph=people.filter(p=>p.pv).length;
