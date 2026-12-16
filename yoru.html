@@ -79,7 +79,7 @@ nav{position:fixed;top:0;left:0;right:0;z-index:300;height:var(--nav-h);display:
 .fv-top{grid-area:top;align-self:end}.fv-bot{grid-area:bot;align-self:start}.fv-vis{grid-area:vis}
 .fv-eyebrow{display:inline-flex;gap:8px;flex-wrap:wrap}
 .fv-eyebrow span{font-size:.78rem;font-weight:900;padding:5px 12px;border-radius:4px;background:rgba(240,223,160,.12);color:var(--gold);border:1px solid rgba(240,223,160,.3)}
-.fv-title{margin-top:18px;font-size:clamp(52px,7.4vw,104px);font-weight:900;line-height:1.02;letter-spacing:.02em;color:#fff;text-shadow:0 0 28px rgba(240,223,160,.28);animation:up .9s .1s cubic-bezier(.2,.7,.2,1) both}
+.fv-title{margin-top:18px;font-size:clamp(44px,5.8vw,86px);font-weight:900;line-height:1.02;letter-spacing:.02em;color:#fff;text-shadow:0 0 28px rgba(240,223,160,.28);animation:up .9s .1s cubic-bezier(.2,.7,.2,1) both}
 .fv-title small{display:block;font-family:'Space Mono',monospace;font-size:.16em;letter-spacing:.42em;color:var(--gold);text-shadow:none;margin-bottom:12px}
 .fv-lead{margin-top:18px;font-size:clamp(20px,2.3vw,28px);font-weight:900;color:var(--gold);animation:up .9s .25s cubic-bezier(.2,.7,.2,1) both}
 .fv-sub{margin-top:8px;font-size:15px;color:var(--sub);animation:up .9s .3s cubic-bezier(.2,.7,.2,1) both}
@@ -116,6 +116,14 @@ nav{position:fixed;top:0;left:0;right:0;z-index:300;height:var(--nav-h);display:
 .count b{font-family:'Space Mono',monospace;font-size:36px;line-height:1}
 .count small{font-size:12px;font-weight:900}
 
+.fv-title{white-space:nowrap}
+.cd{display:inline-flex;align-items:center;gap:10px;margin-top:16px;padding:8px 14px 8px 10px;border-radius:999px;background:rgba(240,223,160,.12);border:1px solid rgba(240,223,160,.35);animation:up .9s .45s cubic-bezier(.2,.7,.2,1) both}
+.cd .dot{width:9px;height:9px;border-radius:50%;background:var(--orange);box-shadow:0 0 0 0 rgba(245,70,0,.6);animation:ping 1.8s infinite}
+@keyframes ping{70%{box-shadow:0 0 0 10px rgba(245,70,0,0)}100%{box-shadow:0 0 0 0 rgba(245,70,0,0)}}
+.cd span{font-size:13px;font-weight:900;color:#fff}
+.cd b{font-family:'Space Mono',monospace;font-size:22px;color:var(--gold);line-height:1}
+.btn-gold{box-shadow:0 0 0 0 rgba(240,223,160,.5);animation:glow 2.6s ease-in-out infinite}
+@keyframes glow{50%{box-shadow:0 0 28px 2px rgba(240,223,160,.45)}}
 /* 写真の帯 */
 .strip{margin-top:40px;overflow:hidden;padding:6px 0}
 .strip + .strip{margin-top:10px}
@@ -150,7 +158,13 @@ section{padding:96px 0}
 .step .t{position:absolute;top:10px;left:10px;font-family:'Space Mono',monospace;font-weight:700;font-size:13px;background:var(--night);color:var(--gold);padding:3px 9px;border-radius:4px}
 .step .b{padding:14px 16px 18px}
 .step .h{font-weight:900;font-size:16px;color:#fff}
-.step .d{font-size:12.5px;color:var(--sub);margin-top:4px;line-height:1.6}
+.step .d{font-size:12.5px;color:var(--sub);margin-top:4px;line-height:1.7}
+.step{transition:transform .2s,border-color .2s}.step:hover{transform:translateY(-4px);border-color:rgba(240,223,160,.5)}
+.val{transition:transform .2s}.val:hover{transform:translateY(-4px)}
+.sticky{position:fixed;left:12px;right:12px;bottom:12px;z-index:280;display:none;align-items:center;justify-content:space-between;gap:10px;padding:10px 10px 10px 18px;border-radius:999px;background:rgba(6,11,28,.92);border:1px solid rgba(240,223,160,.4);backdrop-filter:blur(10px);transform:translateY(140%);transition:transform .3s}
+.sticky.show{transform:none}
+.sticky b{font-size:14px;color:#fff}.sticky b em{font-style:normal;color:var(--gold);font-family:'Space Mono',monospace}
+.sticky a{background:var(--gold);color:var(--night);font-weight:900;font-size:13px;padding:10px 16px;border-radius:999px;white-space:nowrap}
 .step.hl{border-color:rgba(240,223,160,.55);background:rgba(240,223,160,.08)}
 
 /* 数字 */
@@ -170,6 +184,29 @@ section{padding:96px 0}
 .people-photos{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .people-photos img{width:100%;aspect-ratio:1/1;object-fit:cover;border-radius:12px}
 
+/* とは */
+.intro{display:grid;grid-template-columns:1.1fr .9fr;gap:36px;align-items:center;margin-bottom:34px}
+.intro p{font-size:16px;line-height:2;color:rgba(255,255,255,.82)}
+.intro p + p{margin-top:12px}
+.intro strong{color:var(--gold)}
+.intro img{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:16px;transform:rotate(1.5deg);box-shadow:0 20px 50px rgba(0,0,0,.45)}
+/* おすすめ */
+.recs{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
+.rec{display:flex;gap:16px;align-items:flex-start;border-radius:14px;padding:20px 22px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1);transition:transform .2s,background .2s,border-color .2s}
+.rec:hover{transform:translateY(-3px);background:rgba(240,223,160,.08);border-color:rgba(240,223,160,.4)}
+.rec .ck{flex-shrink:0;width:30px;height:30px;border-radius:50%;background:var(--gold);display:grid;place-items:center}
+.rec .ck svg{width:16px;height:16px}
+.rec h3{font-size:17px;font-weight:900;color:#fff;line-height:1.45}
+.rec p{font-size:13.5px;color:var(--sub);margin-top:4px}
+/* 声 */
+.voices{display:flex;gap:14px;overflow-x:auto;scroll-snap-type:x mandatory;padding:4px 2px 18px;scrollbar-width:thin;scrollbar-color:rgba(240,223,160,.4) transparent}
+.voice{flex:0 0 min(340px,82%);scroll-snap-align:start;border-radius:16px;padding:24px 22px;background:#fff;color:var(--night);position:relative}
+.voice:nth-child(3n+2){background:var(--gold)}
+.voice:nth-child(3n){background:#d9f3f2}
+.voice::before{content:"“";position:absolute;top:-6px;left:16px;font-size:64px;font-weight:900;line-height:1;color:var(--orange)}
+.voice p{font-weight:700;font-size:15px;line-height:1.85;margin-top:14px}
+.voice span{display:block;margin-top:12px;font-size:12px;font-weight:900;color:rgba(6,11,28,.55)}
+.hint{font-size:12px;color:rgba(255,255,255,.4);margin-top:4px}
 /* 大切にしていること */
 .values{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
 .val{border-radius:14px;padding:26px 22px 24px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.1);border-top:4px solid var(--gold)}
@@ -222,6 +259,7 @@ section{padding:96px 0}
 .pc .h{font-weight:900;font-size:18px;color:#fff;margin-top:2px}
 .pc .m{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
 .pc .m span{font-size:12px;font-weight:900;padding:3px 10px;border-radius:4px;background:rgba(255,255,255,.08)}
+.pc .d{font-size:13px;color:var(--sub);margin-top:8px;line-height:1.7}
 .pc .go{margin-top:12px;font-size:13px;font-weight:900;color:var(--gold)}
 
 /* 企業の方へ */
@@ -243,6 +281,7 @@ footer{background:#03060f;border-top:1px solid rgba(255,255,255,.06);margin-top:
   nav{padding:0 18px}
   .wrap{padding:0 20px}
   .fv{padding-top:calc(var(--nav-h) + 24px)}
+  .fv-title{font-size:clamp(40px,11.6vw,72px)}
   .fv-grid{grid-template-columns:1fr;grid-template-areas:"top" "vis" "bot";gap:10px;min-height:0}
   .fv-vis{min-height:0;height:300px;margin:6px -20px 0}
   .moon{width:90px;height:90px;right:8%;top:-4%}
@@ -257,6 +296,10 @@ footer{background:#03060f;border-top:1px solid rgba(255,255,255,.06);margin-top:
   .flow .step:last-child{grid-column:span 2}
   .nums{grid-template-columns:1fr}
   .people{grid-template-columns:1fr}
+  .intro{grid-template-columns:1fr}
+  .recs{grid-template-columns:1fr}
+  .sticky{display:flex}
+  footer{padding-bottom:70px}
   .values{grid-template-columns:1fr 1fr}
   .guide{grid-template-columns:1fr 1fr}
   .next-grid{grid-template-columns:1fr}
@@ -312,11 +355,12 @@ footer{background:#03060f;border-top:1px solid rgba(255,255,255,.06);margin-top:
     <div class="fv-grid">
       <div class="fv-top">
         <div class="fv-eyebrow"><span>高校生・大学生の対話イベント</span><span>学生団体NEXY 主催</span></div>
-        <h1 class="fv-title"><small>MIDNIGHT TALK</small>深夜の<br>語り場</h1>
+        <h1 class="fv-title"><small>MIDNIGHT TALK</small>深夜の語り場</h1>
       </div>
       <div class="fv-bot">
         <p class="fv-lead">考え途中のまま、語れる夜。</p>
-        <p class="fv-sub">企業のオフィスに同世代が集まり、活動・悩み・将来を本音で語り合います。</p>
+        <p class="fv-sub">週末の夕方から夜にかけて、企業のオフィスに高校生・大学生が集まり、活動・悩み・将来を本音で語り合う対話イベントです。参加費は無料です。</p>
+        <div class="cd" id="cd"><span class="dot"></span><span>次回 1/17（日）まで あと</span><b id="cdDays">--</b><span>日</span></div>
         <div class="fv-dates">
           <a href="#next" class="fv-date"><b>1.17</b><i><em>SUN</em>パーソルキャリア</i></a>
           <a href="#next" class="fv-date d2"><b>3.13</b><i><em>SAT</em>オプト</i></a>
@@ -343,11 +387,18 @@ footer{background:#03060f;border-top:1px solid rgba(255,255,255,.06);margin-top:
 <!-- イベント概要 -->
 <section id="about">
   <div class="wrap">
-    <div class="sec-head fi"><div class="sec-label">ABOUT</div><h2 class="sec-title">イベント概要</h2></div>
+    <div class="sec-head fi"><div class="sec-label">ABOUT</div><h2 class="sec-title">深夜の語り場とは</h2></div>
+    <div class="intro">
+      <div class="fi">
+        <p>深夜の語り場は、高校生・大学生が集まり、いま取り組んでいる活動、抱えている悩みや葛藤、失敗、これからの夢を、<strong>学生同士だからこそ本音で語り合う場</strong>です。</p>
+        <p>「大人には言いにくい」「同世代だからこそ分かる」。そんな話を、答えが出ていないままでも持ち寄れるように、<strong>否定しないことを約束</strong>にしています。話して終わりではなく、翌日からの一歩につながる夜を目指しています。</p>
+      </div>
+      <img class="fi" src="/img/yoru/b2.jpg" alt="アイスブレイクで完成したタワーを囲む参加者" loading="lazy" style="transition-delay:.1s">
+    </div>
     <div class="facts">
-      <div class="fact f1 fi"><span class="k">誰が</span><span class="v">高校生<br>大学生</span><span class="n">挑戦中の学生も、迷い中の学生も</span></div>
-      <div class="fact f2 fi" style="transition-delay:.06s"><span class="k">何人で</span><span class="v">1回<br>30名前後</span><span class="n">全員と話せる少人数</span></div>
-      <div class="fact f3 fi" style="transition-delay:.12s"><span class="k">どこで</span><span class="v">企業の<br>オフィス</span><span class="n">週末の夜に会場をお借りしています</span></div>
+      <div class="fact f1 fi"><span class="k">誰が</span><span class="v">高校生<br>大学生</span><span class="n">挑戦中の学生も、これから始めたい学生も</span></div>
+      <div class="fact f2 fi" style="transition-delay:.06s"><span class="k">何人で</span><span class="v">1回<br>30名前後</span><span class="n">第1回は定員30名が2日で満席</span></div>
+      <div class="fact f3 fi" style="transition-delay:.12s"><span class="k">どこで</span><span class="v">企業の<br>オフィス</span><span class="n">週末の夜、会場をご提供いただいています</span></div>
       <div class="fact f4 fi" style="transition-delay:.18s"><span class="k">何をする</span><span class="v">本音の<br>対話</span><span class="n">否定しない、比べない</span></div>
     </div>
   </div>
@@ -366,16 +417,29 @@ footer{background:#03060f;border-top:1px solid rgba(255,255,255,.06);margin-top:
   </div>
 </section>
 
+<!-- おすすめ -->
+<section id="recommend">
+  <div class="wrap">
+    <div class="sec-head fi"><div class="sec-label">FOR YOU</div><h2 class="sec-title">こんな方におすすめです</h2></div>
+    <div class="recs">
+      <div class="rec fi"><span class="ck"><svg viewBox="0 0 16 16" fill="none" stroke="#060b1c" stroke-width="2.4"><path d="M3 8.5l3 3 7-7"/></svg></span><div><h3>やりたいことがあるのに、周りに話せる人がいない</h3><p>同じ温度で聞いてくれる同世代と出会えます。</p></div></div>
+      <div class="rec fi" style="transition-delay:.05s"><span class="ck"><svg viewBox="0 0 16 16" fill="none" stroke="#060b1c" stroke-width="2.4"><path d="M3 8.5l3 3 7-7"/></svg></span><div><h3>挑戦している同世代に会って、刺激を受けたい</h3><p>起業や学生団体、留学など、さまざまな経験を持つ学生が集まります。</p></div></div>
+      <div class="rec fi" style="transition-delay:.1s"><span class="ck"><svg viewBox="0 0 16 16" fill="none" stroke="#060b1c" stroke-width="2.4"><path d="M3 8.5l3 3 7-7"/></svg></span><div><h3>進路や将来のことで、考えがまとまっていない</h3><p>答えが出ていないままで大丈夫です。話しながら整理できます。</p></div></div>
+      <div class="rec fi" style="transition-delay:.15s"><span class="ck"><svg viewBox="0 0 16 16" fill="none" stroke="#060b1c" stroke-width="2.4"><path d="M3 8.5l3 3 7-7"/></svg></span><div><h3>次の一歩を踏み出すきっかけがほしい</h3><p>参加者の多くが、終わったあとの具体的な行動を書いて帰っています。</p></div></div>
+    </div>
+  </div>
+</section>
+
 <!-- 当日の流れ -->
 <section id="flow">
   <div class="wrap">
     <div class="sec-head fi"><div class="sec-label">FLOW</div><h2 class="sec-title">当日の流れ</h2></div>
     <div class="flow">
-      <div class="step fi"><img src="/img/yoru/c1_s.jpg" alt="受付後の会場の様子" loading="lazy"><span class="t">16:00</span><div class="b"><div class="h">受付</div><div class="d">名札を付けて席へ</div></div></div>
-      <div class="step hl fi" style="transition-delay:.05s"><img src="/img/yoru/a1_s.jpg" alt="アイスブレイクのタワーづくり" loading="lazy"><span class="t">16:30</span><div class="b"><div class="h">アイスブレイク</div><div class="d">初参加でも自然に話せるワーク</div></div></div>
-      <div class="step fi" style="transition-delay:.1s"><img src="/img/yoru/c7_s.jpg" alt="少人数のグループトーク" loading="lazy"><span class="t">17:00</span><div class="b"><div class="h">グループトーク</div><div class="d">少人数でテーマを語る</div></div></div>
-      <div class="step fi" style="transition-delay:.15s"><img src="/img/yoru/c6_s.jpg" alt="自由に話す時間" loading="lazy"><span class="t">18:00</span><div class="b"><div class="h">フリートーク</div><div class="d">席を移って自由に話す</div></div></div>
-      <div class="step fi" style="transition-delay:.2s"><img src="/img/yoru/g2_s.jpg" alt="終了時の集合写真" loading="lazy"><span class="t">19:30</span><div class="b"><div class="h">終了</div><div class="d">集合写真のあと解散</div></div></div>
+      <div class="step fi"><img src="/img/yoru/c1_s.jpg" alt="受付後の会場の様子" loading="lazy"><span class="t">16:00</span><div class="b"><div class="h">受付</div><div class="d">名札を受け取って入場します。開始までの時間も自由に話せます</div></div></div>
+      <div class="step hl fi" style="transition-delay:.05s"><img src="/img/yoru/a1_s.jpg" alt="アイスブレイクのタワーづくり" loading="lazy"><span class="t">16:30</span><div class="b"><div class="h">アイスブレイク</div><div class="d">チームに分かれ、紙粘土と割り箸でタワーの高さを競います。初対面でも自然に打ち解けます</div></div></div>
+      <div class="step fi" style="transition-delay:.1s"><img src="/img/yoru/c7_s.jpg" alt="少人数のグループトーク" loading="lazy"><span class="t">17:00</span><div class="b"><div class="h">グループトーク</div><div class="d">少人数で一人ずつ、活動や悩み、夢を話し、全員で受け止め合います</div></div></div>
+      <div class="step fi" style="transition-delay:.15s"><img src="/img/yoru/c6_s.jpg" alt="自由に話す時間" loading="lazy"><span class="t">18:00</span><div class="b"><div class="h">フリートーク</div><div class="d">話したい人のところへ自由に移動します。途中でグループの入れ替えもあります</div></div></div>
+      <div class="step fi" style="transition-delay:.2s"><img src="/img/yoru/g2_s.jpg" alt="終了時の集合写真" loading="lazy"><span class="t">19:30</span><div class="b"><div class="h">終了</div><div class="d">集合写真を撮って解散します。アンケートで次の一歩を書き残します</div></div></div>
     </div>
   </div>
 </section>
@@ -390,6 +454,21 @@ footer{background:#03060f;border-top:1px solid rgba(255,255,255,.06);margin-top:
       <div class="num fi" style="transition-delay:.12s"><b>4.82<small>/5</small></b><span>満足度（3回の平均）</span></div>
     </div>
     <p class="num-note">参加後アンケートより。各回の満足度は 4.82／4.86／4.79 です。</p>
+  </div>
+</section>
+
+<!-- 参加者の声 -->
+<section id="voices">
+  <div class="wrap">
+    <div class="sec-head fi"><div class="sec-label">VOICES</div><h2 class="sec-title">参加者の声</h2><p class="hint">横にスクロールできます。参加後アンケートから一部を抜粋し、表記を整えています。</p></div>
+    <div class="voices fi">
+      <div class="voice"><p>行動を起こすことに躊躇していた私の背中を、みなさんに押してもらった気がします。外の世界に出ることを怖がらずにいようと思えました。</p><span>第3回 参加者</span></div>
+      <div class="voice"><p>夢でしか考えていなかったことを実践していて、しかも年が近い人たちと話すことができて、こういう生き方もあるんだという発見がたくさんありました。</p><span>第3回 参加者</span></div>
+      <div class="voice"><p>自分のいるコミュニティで若い方だと思っていたからこそ、若いを理由に進むことを放棄していた自分に気づけました。本当に参加してよかったです。</p><span>第2回 参加者（大学2年生）</span></div>
+      <div class="voice"><p>互いの夢をシェアして、それを全員が真剣に聞いている瞬間がありました。出会えた今日をモチベーションに、将来の夢に向かって勉強に取り組みたいです。</p><span>第2回 参加者（大学1年生）</span></div>
+      <div class="voice"><p>中学生で起業している子がいてとても驚きました。みんな初対面でしたが、とても話しやすかったです。</p><span>第2回 参加者（高校1年生）</span></div>
+      <div class="voice"><p>いろいろな学生団体やイベントを知れたので、積極的に応募してみます。今日が夢へのターニングポイントになりました。</p><span>第3回 参加者</span></div>
+    </div>
   </div>
 </section>
 
@@ -457,9 +536,9 @@ footer{background:#03060f;border-top:1px solid rgba(255,255,255,.06);margin-top:
   <div class="wrap">
     <div class="sec-head fi"><div class="sec-label">ARCHIVE</div><h2 class="sec-title">過去の開催</h2></div>
     <div class="past">
-      <a href="news.html#yoru3" class="pc fi"><img src="/img/yoru/g3_s.jpg" alt="第3回の集合写真" loading="lazy"><div class="b"><div class="v">VOL.03　2026.06.07</div><div class="h">孫正義育英財団（渋谷）</div><div class="m"><span>24名</span><span>満足度 4.79</span></div><div class="go">開催報告を見る</div></div></a>
-      <a href="news.html#yoru2" class="pc fi" style="transition-delay:.06s"><img src="/img/yoru/g2_s.jpg" alt="第2回の集合写真" loading="lazy"><div class="b"><div class="v">VOL.02　2026.05.16</div><div class="h">ラクーンホールディングス</div><div class="m"><span>26名</span><span>満足度 4.86</span></div><div class="go">開催報告を見る</div></div></a>
-      <a href="news.html#yoru1" class="pc fi" style="transition-delay:.12s"><img src="/img/yoru/g1_s.jpg" alt="第1回の集合写真" loading="lazy"><div class="b"><div class="v">VOL.01　2026.02.22</div><div class="h">TOMAP株式会社</div><div class="m"><span>34名</span><span>満足度 4.82</span></div><div class="go">開催報告を見る</div></div></a>
+      <a href="news.html#yoru3" class="pc fi"><img src="/img/yoru/g3_s.jpg" alt="第3回の集合写真" loading="lazy"><div class="b"><div class="v">VOL.03　2026.06.07</div><div class="h">孫正義育英財団（渋谷）</div><div class="m"><span>24名</span><span>満足度 4.79</span></div><div class="d">自己紹介とテーマ別のフリートークに加え、気になる相手と1対1で話す時間を設けました。</div><div class="go">開催報告を見る</div></div></a>
+      <a href="news.html#yoru2" class="pc fi" style="transition-delay:.06s"><img src="/img/yoru/g2_s.jpg" alt="第2回の集合写真" loading="lazy"><div class="b"><div class="v">VOL.02　2026.05.16</div><div class="h">ラクーンホールディングス</div><div class="m"><span>26名</span><span>満足度 4.86</span></div><div class="d">タワーづくりで打ち解けたあと、一人ずつ悩みを共有。参加者のプロフィールを見られるアプリを初めて導入しました。</div><div class="go">開催報告を見る</div></div></a>
+      <a href="news.html#yoru1" class="pc fi" style="transition-delay:.12s"><img src="/img/yoru/g1_s.jpg" alt="第1回の集合写真" loading="lazy"><div class="b"><div class="v">VOL.01　2026.02.22</div><div class="h">TOMAP株式会社</div><div class="m"><span>34名</span><span>満足度 4.82</span></div><div class="d">定員30名が募集から2日で満席に。「どんな社会課題を解決したいか」などの対話が生まれました。</div><div class="go">開催報告を見る</div></div></a>
     </div>
   </div>
 </section>
@@ -488,6 +567,7 @@ footer{background:#03060f;border-top:1px solid rgba(255,255,255,.06);margin-top:
   </div>
 </section>
 </main>
+<div class="sticky" id="sticky"><b>次回 <em>1.17</em> SUN・<em>3.13</em> SAT</b><a href="#next">詳しく見る</a></div>
 
 <footer>
   <div class="f-row">
@@ -557,6 +637,16 @@ function toggleMenu(){document.getElementById('mobileNav').classList.toggle('ope
   }
   requestAnimationFrame(draw);
   if(reduce){addEventListener('scroll',function(){requestAnimationFrame(draw);},{passive:true});}
+})();
+
+/* カウントダウン・下部バー */
+(function(){
+  var evs=[['2027-01-17T16:30:00+09:00','1/17（日）'],['2027-03-13T16:30:00+09:00','3/13（土）']],now=Date.now(),cd=document.getElementById('cd');
+  for(var i=0;i<evs.length;i++){var t=new Date(evs[i][0]).getTime();if(t>now){var d=Math.floor((t-now)/864e5);
+    cd.querySelector('span:nth-child(2)').textContent='次回 '+evs[i][1]+' まで あと';document.getElementById('cdDays').textContent=d;break;}
+    if(i===evs.length-1)cd.style.display='none';}
+  var st=document.getElementById('sticky'),nx=document.getElementById('next');
+  addEventListener('scroll',function(){var r=nx.getBoundingClientRect();st.classList.toggle('show',scrollY>500&&!(r.top<innerHeight&&r.bottom>0));},{passive:true});
 })();
 
 /* スクロールで表示 */
