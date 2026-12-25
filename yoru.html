@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>深夜の語る場 — 考え途中のまま、語れる夜 | 学生団体NEXY</title>
-<meta name="description" content="高校生・大学生が企業のオフィスに集まり、活動・悩み・将来を本音で語り合う対話イベント。次回は2027年1月17日（日）パーソルキャリア株式会社、3月13日（土）株式会社オプトで開催します。">
+<meta name="description" content="高校生・大学生が企業のオフィスに集まり、活動・悩み・将来を本音で語り合う対話イベント。次回は2027年1月17日（日）パーソルキャリア株式会社、2月21日（日）LINEヤフー株式会社、3月13日（土）株式会社オプトで開催します。">
 <meta name="keywords" content="NEXY,深夜の語る場,学生,高校生,大学生,進路,将来,対話,コミュニティ">
 <meta name="author" content="NEXY">
 <meta name="robots" content="index, follow">
@@ -14,14 +14,14 @@
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://nexyhub.jp/yoru.html">
 <meta property="og:title" content="深夜の語る場 — 考え途中のまま、語れる夜 | 学生団体NEXY">
-<meta property="og:description" content="高校生・大学生が企業のオフィスに集まり、本音で語り合う対話イベント。次回は1/17（日）・3/13（土）に開催します。">
+<meta property="og:description" content="高校生・大学生が企業のオフィスに集まり、本音で語り合う対話イベント。次回は1/17（日）・2/21（日）・3/13（土）に開催します。">
 <meta property="og:image" content="https://nexyhub.jp/img/yoru/g3.jpg">
 <meta property="og:site_name" content="NEXY">
 <meta property="og:locale" content="ja_JP">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:site" content="@nexy_hub">
 <meta name="twitter:title" content="深夜の語る場 — 考え途中のまま、語れる夜 | 学生団体NEXY">
-<meta name="twitter:description" content="高校生・大学生が企業のオフィスに集まり、本音で語り合う対話イベント。次回は1/17（日）・3/13（土）に開催します。">
+<meta name="twitter:description" content="高校生・大学生が企業のオフィスに集まり、本音で語り合う対話イベント。次回は1/17（日）・2/21（日）・3/13（土）に開催します。">
 <meta name="twitter:image" content="https://nexyhub.jp/img/yoru/g3.jpg">
 <script type="application/ld+json">
 {
@@ -83,12 +83,13 @@ nav{position:fixed;top:0;left:0;right:0;z-index:300;height:var(--nav-h);display:
 .fv-title small{display:block;font-family:'Space Mono',monospace;font-size:.16em;letter-spacing:.42em;color:var(--gold);text-shadow:none;margin-bottom:12px}
 .fv-lead{margin-top:18px;font-size:clamp(20px,2.3vw,28px);font-weight:900;color:var(--gold);animation:up .9s .25s cubic-bezier(.2,.7,.2,1) both}
 .fv-sub{margin-top:8px;font-size:15px;color:var(--sub);animation:up .9s .3s cubic-bezier(.2,.7,.2,1) both}
-.fv-dates{display:flex;gap:10px;flex-wrap:wrap;margin-top:22px;animation:up .9s .4s cubic-bezier(.2,.7,.2,1) both}
-.fv-date{display:flex;align-items:center;gap:12px;padding:10px 16px 10px 12px;border-radius:8px;background:#fff;color:var(--night)}
-.fv-date b{font-family:'Space Mono',monospace;font-size:26px;line-height:1;color:var(--night)}
+.fv-dates{display:flex;gap:8px;flex-wrap:wrap;margin-top:22px;animation:up .9s .4s cubic-bezier(.2,.7,.2,1) both}
+.fv-date{display:flex;align-items:center;gap:9px;padding:9px 12px 9px 10px;border-radius:8px;background:#fff;color:var(--night)}
+.fv-date b{font-family:'Space Mono',monospace;font-size:23px;line-height:1;color:var(--night)}
 .fv-date i{font-style:normal;font-size:11px;font-weight:900;line-height:1.35}
 .fv-date i em{font-style:normal;display:block;font-size:10px;color:#fff;background:var(--orange);border-radius:3px;padding:0 6px;width:max-content;margin-bottom:2px}
 .fv-date.d2 i em{background:#1f8f8b}
+.fv-date.d3 i em{background:var(--night)}
 .fv-btns{display:flex;gap:10px;flex-wrap:wrap;margin-top:22px;animation:up .9s .5s cubic-bezier(.2,.7,.2,1) both}
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;font-weight:900;font-size:15px;padding:14px 26px;border-radius:999px;transition:transform .15s,filter .15s}
 .btn:hover{transform:translateY(-2px);filter:brightness(1.06)}
@@ -233,13 +234,15 @@ section{padding:96px 0}
 .faq a{color:var(--gold);text-decoration:underline}
 /* 次回開催 */
 #next{position:relative}
-.next-grid{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+.next-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
 .ev{position:relative;border-radius:18px;padding:30px 30px 28px;overflow:hidden;color:var(--night)}
 .ev.e1{background:var(--gold)}
 .ev.e2{background:var(--teal)}
+.ev.e3{background:#ffc9b3}
+.ev .anniv{display:inline-block;margin-top:10px;font-size:12px;font-weight:900;background:var(--orange);color:#fff;padding:3px 10px;border-radius:4px}
 .ev .no{font-family:'Space Mono',monospace;font-size:12px;font-weight:700;letter-spacing:.2em}
 .ev .date{display:flex;align-items:baseline;gap:10px;margin-top:8px}
-.ev .date b{font-family:'Space Mono',monospace;font-size:clamp(56px,6.4vw,84px);line-height:1;letter-spacing:-.02em}
+.ev .date b{font-family:'Space Mono',monospace;font-size:clamp(52px,5vw,72px);line-height:1;letter-spacing:-.02em}
 .ev .date span{font-family:'Space Mono',monospace;font-weight:700;font-size:18px}
 .ev dl{margin-top:18px;display:grid;grid-template-columns:auto 1fr;gap:8px 16px;font-size:15px}
 .ev dt{font-weight:900;font-size:12px;padding:2px 10px;border-radius:4px;background:var(--night);color:#fff;height:max-content;margin-top:2px}
@@ -366,6 +369,7 @@ footer{background:#03060f;border-top:1px solid rgba(255,255,255,.06);margin-top:
         <div class="cd" id="cd"><span class="dot"></span><span>次回 1/17（日）まで あと</span><b id="cdDays">--</b><span>日</span></div>
         <div class="fv-dates">
           <a href="#next" class="fv-date"><b>1.17</b><i><em>SUN</em>パーソルキャリア</i></a>
+          <a href="#next" class="fv-date d3"><b>2.21</b><i><em>SUN</em>LINEヤフー</i></a>
           <a href="#next" class="fv-date d2"><b>3.13</b><i><em>SAT</em>オプト</i></a>
         </div>
         <div class="fv-btns">
@@ -510,9 +514,20 @@ footer{background:#03060f;border-top:1px solid rgba(255,255,255,.06);margin-top:
         </dl>
         <div class="venue-logo"><span>会場協力</span><img src="/img/partners/persol_career.png" alt="パーソルキャリア株式会社"></div>
       </div>
-      <div class="ev e2 fi" style="transition-delay:.08s">
+      <div class="ev e3 fi" style="transition-delay:.08s">
         <svg class="star" viewBox="0 0 100 100"><path d="M50 0 L58 42 L100 50 L58 58 L50 100 L42 58 L0 50 L42 42Z" fill="#060b1c"/></svg>
         <div class="no">VOL.05</div>
+        <div class="date"><b>2.21</b><span>2027 SUN</span></div>
+        <div class="anniv">NEXY設立1周年記念</div>
+        <dl>
+          <dt>会場</dt><dd>LINEヤフー株式会社<br>LODGE</dd>
+          <dt>時間</dt><dd>16:30〜19:30（16:00受付）</dd>
+        </dl>
+        <div class="venue-logo"><span>会場協力</span><b style="font-size:16px;font-weight:900">LINEヤフー株式会社</b></div>
+      </div>
+      <div class="ev e2 fi" style="transition-delay:.16s">
+        <svg class="star" viewBox="0 0 100 100"><path d="M50 0 L58 42 L100 50 L58 58 L50 100 L42 58 L0 50 L42 42Z" fill="#060b1c"/></svg>
+        <div class="no">VOL.06</div>
         <div class="date"><b>3.13</b><span>2027 SAT</span></div>
         <dl>
           <dt>会場</dt><dd>株式会社オプト<br>DIGITAL BASE</dd>
@@ -525,6 +540,7 @@ footer{background:#03060f;border-top:1px solid rgba(255,255,255,.06);margin-top:
       <div class="gi"><dt>対象</dt><dd>高校生・大学生</dd></div>
       <div class="gi"><dt>申込</dt><dd>近日受付開始<small>開始はInstagramでお知らせします</small></dd></div>
       <div class="gi"><dt>1/17 の会場</dt><dd>麻布台ヒルズ 森JPタワー<small>東京都港区麻布台1-3-1／東京メトロ日比谷線 神谷町駅直結</small></dd></div>
+      <div class="gi"><dt>2/21 の会場</dt><dd>LINEヤフー株式会社 LODGE<small>東京都千代田区紀尾井町1-3 東京ガーデンテラス紀尾井町／東京メトロ 永田町駅直結</small></dd></div>
       <div class="gi"><dt>3/13 の会場</dt><dd>株式会社オプト DIGITAL BASE<small>入館方法は参加が決まった方にご案内します</small></dd></div>
       <div class="gi"><dt>終了後</dt><dd>19:30 に会場で解散<small>20:00 までに全員退館します</small></dd></div>
     </dl>
@@ -571,7 +587,7 @@ footer{background:#03060f;border-top:1px solid rgba(255,255,255,.06);margin-top:
   </div>
 </section>
 </main>
-<div class="sticky" id="sticky"><b>次回 <em>1.17</em> SUN・<em>3.13</em> SAT</b><a href="#next">詳しく見る</a></div>
+<div class="sticky" id="sticky"><b>次回 <em>1.17</em>・<em>2.21</em>・<em>3.13</em></b><a href="#next">詳しく見る</a></div>
 
 <footer>
   <div class="f-row">
@@ -645,7 +661,7 @@ function toggleMenu(){document.getElementById('mobileNav').classList.toggle('ope
 
 /* カウントダウン・下部バー */
 (function(){
-  var evs=[['2027-01-17T16:30:00+09:00','1/17（日）'],['2027-03-13T16:30:00+09:00','3/13（土）']],now=Date.now(),cd=document.getElementById('cd');
+  var evs=[['2027-01-17T16:30:00+09:00','1/17（日）'],['2027-02-21T16:30:00+09:00','2/21（日）'],['2027-03-13T16:30:00+09:00','3/13（土）']],now=Date.now(),cd=document.getElementById('cd');
   for(var i=0;i<evs.length;i++){var t=new Date(evs[i][0]).getTime();if(t>now){var d=Math.floor((t-now)/864e5);
     cd.querySelector('span:nth-child(2)').textContent='次回 '+evs[i][1]+' まで あと';document.getElementById('cdDays').textContent=d;break;}
     if(i===evs.length-1)cd.style.display='none';}
