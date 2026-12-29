@@ -82,10 +82,10 @@ assert.equal((await list(OWN)).j.rows.length, 17);
 await call("cancel", { t: many[0].j.t }); assert.equal((await list(OWN)).j.rows.find((r) => r.n === "同時0").st, "cancel"); // 変わった分だけ読み直す
 // 通信が切れて送り直した本人には同じ券を返す。目印が違えば返さない
 const rid = "a1b2c3d4e5f6a7b8c9d0", R1 = await call("apply", { ...base, name: "再送", rid }); assert.equal((await call("apply", { ...base, name: "再送", rid })).j.t, R1.j.t); assert.ok(!(await call("apply", { ...base, name: "再送", rid: rid + "x" })).j.t);
-// Discord：名前・学校名・メールを流さない。同じ人を2回流さない
+// Discord：名前・学年・きっかけだけ。学校名・都道府県・目的・メール・紹介者は流さない。同じ人を2回流さない
 { const sent = [], of = globalThis.fetch; globalThis.fetch = async (u, o) => { sent.push(o.body); return new Response(""); }; process.env.DISCORD_ENTRY_WEBHOOK = "https://discord.com/api/webhooks/1/x";
   const go = () => mod.GET({ url: "https://x/api/entry?a=mailrest", method: "GET", headers: hd("") }); now += 120000; await go(); now += 120000; await go(); globalThis.fetch = of; delete process.env.DISCORD_ENTRY_WEBHOOK;
-  assert.equal(sent.length, 1); assert.match(sent[0], /合計 \d+人/); assert.ok(!/山田|テスト高校|example\.com|同時/.test(sent[0])); assert.ok(JSON.parse(sent[0]).content.length < 2000); }
+  assert.equal(sent.length, 1); assert.match(sent[0], /合計 \d+人/); assert.match(sent[0], /・新規／高校2年／学校/); assert.ok(!/テスト高校|example\.com|東京都|楽しそう/.test(sent[0])); assert.ok(JSON.parse(sent[0]).content.length < 2000); }
 // 試し送りは管理者だけ。上限に達したお知らせは1日1回だけ
 { const sent = [], of = globalThis.fetch, h = async (who) => { const r = await mod.POST({ url: "https://x/api/entry?a=hook", method: "POST", headers: hd(who), text: async () => "{}" }); return r.status; };
   assert.equal(await h(""), 403); assert.equal(await h(OWN), 409); process.env.DISCORD_ENTRY_WEBHOOK = "https://example.com/api/webhooks/1/x"; assert.equal(await h(OWN), 409);
@@ -117,6 +117,10 @@ assert.equal((await call("apply", { ...base, name: "機械", web: "x" })).s, 400
   assert.equal((await c({ v: T.v, text: N })).s, 409); assert.equal((await c({ v: w.j.text.v, text: { ...N, priv: ["情報は大切にします"] } })).s, 400); assert.equal((await c({ v: w.j.text.v, text: { ...N, hows: ["1つ"] } })).s, 400);
   assert.equal((await call("apply", { ...base, name: "新しい選択肢", how: "先生の紹介", x: { [id]: "AI", zz: "x" } })).s, 200); assert.equal((await call("apply", { ...base, name: "入力の途中だった人", how: "学校", cv: T.v })).s, 200); assert.equal((await call("apply", { ...base, name: "知らない選択肢", how: "x" })).s, 400);
   now += 30000; const rs = (await list(OWN)).j.rows, a1 = rs.find((r) => r.n === "新しい選択肢"); assert.deepEqual(a1.x, [{ q: "話を聞きたい分野", a: "AI" }]); assert.equal(JSON.parse(fs.readFileSync(`${DIR}/entry/p/${a1.id}.json`)).cv, w.j.text.v); assert.ok(fs.existsSync(`${DIR}/entry/config-log/${w.j.text.v}.json`));
+  // 紹介者の名前：知人からの人だけに聞く。前の画面を開いたままの人は通す
+  assert.equal((await call("apply", { ...base, name: "紹介1", how: "友人・家族", intro: "" })).j.field, "intro"); assert.equal((await call("apply", { ...base, name: "紹介2", how: "友人・家族", intro: "鈴木 一郎" })).s, 200); assert.equal((await call("apply", { ...base, name: "紹介3", how: "友人・家族" })).s, 200); assert.equal((await call("apply", { ...base, name: "紹介4", how: "Instagram", intro: "鈴木 一郎" })).s, 200);
+  { const q = (await list(OWN)).j.rows, g = (n) => q.find((r) => r.n === n).in; assert.equal(g("紹介2"), "鈴木 一郎"); assert.equal(g("紹介3"), ""); assert.equal(g("紹介4"), ""); }
+  { const sent = [], of = globalThis.fetch; globalThis.fetch = async (u, o) => { sent.push(JSON.parse(o.body).content); return new Response(""); }; process.env.DISCORD_ENTRY_WEBHOOK = "https://discord.com/api/webhooks/1/x"; const go = () => mod.GET({ url: "https://x/api/entry?a=mailrest", method: "GET", headers: hd("") }); await c({ dn: false }); now += 120000; await go(); assert.ok(sent.length && !/紹介2|鈴木/.test(sent[0])); await c({ dn: true }); now += 1000; await call("apply", { ...base, name: "**悪い**名前" }); now += 120000; await go(); assert.ok(sent[1].includes("\\*\\*悪い\\*\\*名前／高校2年／学校")); globalThis.fetch = of; delete process.env.DISCORD_ENTRY_WEBHOOK; }
   const u = await c({ v: w.j.text.v, undo: true }); assert.deepEqual(u.j.text.hows, T.hows); assert.deepEqual(u.j.text.extras, []); fs.rmSync(DIR + "/entry/config.json"); fs.rmSync(DIR + "/db/staff.json"); now += 20000; }
 // 受付前は閉じている／前日で締め切る
 const dir = process.env.SUMMIT_FS_DIR; now = Date.parse("2027-03-26T12:00:00+09:00"); assert.equal((await call("apply", { ...base, name: "当日" })).s, 200);
