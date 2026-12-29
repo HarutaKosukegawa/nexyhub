@@ -265,8 +265,8 @@ async function linkedCode(h) {
   const p = (await readJSON(PEOPLE, EMPTY_PEOPLE, 0)).people[idOf(c)];
   return p && p.mh === h ? c : null;
 }
-// 1日に送る通数の上限（送信サービスの枠を使い切って、運営のログインメールが止まるのを防ぐ）
-const MAIL_DAY = () => +process.env.MEMBER_MAIL_DAILY || 70;
+// 1日に送る通数の上限（送信サービスの無料プランの上限。参加申込の控えメールと合わせて数える）
+const MAIL_DAY = () => +process.env.MEMBER_MAIL_DAILY || 100;
 async function takeMailQuota() {
   const day = jstDay(); let ok = false;
   await updateJSON("db/mailcount.json", (d) => { if (d.day !== day) { d.day = day; d.n = 0; } ok = d.n < MAIL_DAY(); if (!ok) return false; d.n++; }, { day: "", n: 0 });

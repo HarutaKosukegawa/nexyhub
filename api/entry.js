@@ -109,16 +109,19 @@ function tooMany(req) {
 let lastRest = 0;
 
 /* ---------------- 運営の確認（アプリの運営ログインと同じCookie） ---------------- */
-// owner＝管理者（名簿をすべて見られる）／staff＝受付（読み取りと名前での検索だけ）
+// owner＝代表（名簿をすべて見られる）／staff＝受付（読み取りと名前での検索だけ）
+// 名簿（全員分の一覧・CSV）は、アプリの管理者のうち代表のアドレスだけ。公開リポジトリなので、アドレスではなく照合用の値を置く。変えるときは環境変数 ENTRY_LIST_EMAILS（カンマ区切り）
+const LIST_OK = "3285b266c38a87a81671ea574763788253d4c38ec75492b2ecb42660d38092d3";
+const canList = (em) => { const env = (process.env.ENTRY_LIST_EMAILS || "").split(",").map(normEmail).filter(Boolean); return env.length ? env.includes(em) : crypto.createHash("sha256").update("nexy-list:" + em).digest("hex") === LIST_OK; };
 async function role(req) {
   const [t, sig] = cookie(req, "nxa").split("."); if (!t || !sig) return "";
   const a = Buffer.from(sig), b = Buffer.from(hmac(t)); if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) return "";
   let o; try { o = JSON.parse(Buffer.from(t, "base64url").toString("utf8")); } catch { return ""; }
   if (!(o.x > Date.now())) return "";
-  if (o.k === "pw") return process.env.ADMIN_PASSWORD && o.v === hmac("pw:" + process.env.ADMIN_PASSWORD).slice(0, 16) ? "owner" : "";
+  if (o.k === "pw") return process.env.ADMIN_PASSWORD && o.v === hmac("pw:" + process.env.ADMIN_PASSWORD).slice(0, 16) ? "staff" : ""; // 緊急用パスワードは誰が使ったかわからないので、受付だけ
   const em = normEmail(o.e); if (!em) return "";
-  if ((process.env.OWNER_EMAILS || "").split(",").map(normEmail).includes(em)) return "owner";
-  const m = ((await readJ("db/staff.json")) || { staff: {} }).staff[em]; return !m ? "" : m.role === "owner" ? "owner" : "staff";
+  if ((process.env.OWNER_EMAILS || "").split(",").map(normEmail).includes(em)) return canList(em) ? "owner" : "staff";
+  const m = ((await readJ("db/staff.json")) || { staff: {} }).staff[em]; return !m ? "" : m.role === "owner" && canList(em) ? "owner" : "staff";
 }
 
 /* ---------------- 控えメール ---------------- */
@@ -137,7 +140,7 @@ function ics(e, off) {
 }
 async function sendTicket(e, t, off) {
   if (!e.email || !(process.env.RESEND_API_KEY || process.env.SUMMIT_FS_DIR)) return false;
-  // 有料プランにしたら ENTRY_MAIL_PAID=1 を入れる（数を数えずに送る）。入れるまでは、アプリの「メールで戻る」と合わせて1日70通まで（無料枠を使い切ると、運営のログインメールが止まるため）
+  // 有料プランにしたら ENTRY_MAIL_PAID=1 を入れる（数を数えずに送る）。入れるまでは、アプリの「メールで戻る」と合わせて1日100通まで（無料プランの上限。本人の指示で、運営のログイン用には分けない）
   if (!process.env.ENTRY_MAIL_PAID) {
     const day = jstDay(), max = MAIL_MAX(); let ok = false;
     await updateJ("db/mailcount.json", (d) => { if (d.day !== day) { d.day = day; d.n = 0; } ok = d.n < max; if (!ok) return false; d.n++; }, { day: "", n: 0 });
@@ -201,7 +204,7 @@ async function rosterQuick() { if (!quick.rows || Date.now() - quick.at > 20000)
 const hookURL = () => { const h = (process.env.DISCORD_ENTRY_WEBHOOK || "").trim(); return /^https:\/\/((ptb|canary)\.)?(discord|discordapp)\.com\/api\/(v\d+\/)?webhooks\/\d+\//.test(h) ? h : ""; };
 const hookSend = (content) => fetch(hookURL(), { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ content, allowed_mentions: { parse: [] } }) }).catch(() => ({ ok: false, status: 0 }));
 // 控えメールが1日の上限に近づいた・達した・送信エラーが出たときに、それぞれ1日1回だけ知らせる（無料プランで続けるため、有料にする時機がわかるように）
-const MAIL_MAX = () => +process.env.MEMBER_MAIL_DAILY || 70, errF = `${PRE}entry/mailerr.json`;
+const MAIL_MAX = () => +process.env.MEMBER_MAIL_DAILY || 100, errF = `${PRE}entry/mailerr.json`;
 let lastErr = 0;
 async function noteErr(status) { if (Date.now() - lastErr < 60000) return; lastErr = Date.now(); await updateJ(errF, (d) => { d.day = jstDay(); d.status = status; }, { day: "", status: 0 }).catch(() => {}); }
 async function mailAlert(rows) {
@@ -285,7 +288,7 @@ async function route(req) {
     const who = await role(req);
     if (a === "role") return json({ role: who });
     if (who !== "owner") return err("管理者だけが見られます", 403);
-    const day = /^\d{4}-\d{2}-\d{2}$/.test(new URL(req.url).searchParams.get("day") || "") ? new URL(req.url).searchParams.get("day") : DAY;
+    const day = /^\d{4}-\d{2}-\d{2}$/.test(new URL(req.url).searchParams.get("day") || "") ? new URL(req.url).searchParams.get("day") : jstDay() < DAY ? jstDay() : DAY; // 当日までは今日の分（練習で使えるように）
     const [rows, vs] = await Promise.all([roster(), visits(day)]), by = Object.fromEntries(vs.map((v) => [v.id, v.l]));
     return json({ day, rows: rows.map(({ _v, id, ...x }) => ({ ...x, id, v: by[id] || [] })) });
   }
