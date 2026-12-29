@@ -88,9 +88,10 @@ const isOpen = (c) => c.open ?? OPEN0();
 const uniq = (a) => [...new Set(a)];
 function cleanText(b) {
   const one = (v, n) => str(v, n), many = (v, n, len) => uniq((Array.isArray(v) ? v : []).map((x) => str(x, len)).filter(Boolean)).slice(0, n);
-  const t = { note: String(b.note ?? "").replace(/\r/g, "").trim().slice(0, 200), howQ: one(b.howQ, 40), hows: many(b.hows, 15, 30), whyQ: one(b.whyQ, 40), whys: many(b.whys, 15, 30), goalOn: b.goalOn === true, goalQ: one(b.goalQ, 40), goalEx: one(b.goalEx, 40), priv: many(b.priv, 30, 400), rules: many(b.rules, 40, 400),
+  const t = { note: String(b.note ?? "").replace(/\r/g, "").trim().slice(0, 200), howQ: one(b.howQ, 40), hows: many(b.hows, 15, 30), refs: many(b.refs, 15, 30), whyQ: one(b.whyQ, 40), whys: many(b.whys, 15, 30), goalOn: b.goalOn === true, goalQ: one(b.goalQ, 40), goalEx: one(b.goalEx, 40), priv: many(b.priv, 30, 400), rules: many(b.rules, 40, 400),
     extras: (Array.isArray(b.extras) ? b.extras : []).slice(0, 3).map((x) => ({ id: /^[a-z0-9]{4,12}$/.test(x && x.id) ? x.id : crypto.randomBytes(4).toString("hex"), q: one(x && x.q, 40), opts: many(x && x.opts, 20, 30) })).filter((x) => x.q) };
   if (!t.howQ || !t.whyQ || (t.goalOn && !t.goalQ)) return "質問の見出しが空です";
+  t.refs = t.refs.filter((x) => t.hows.includes(x)); // 選択肢から消えたものは外す
   if (t.hows.length < 2 || t.whys.length < 2) return "選択肢は2つ以上入れてください";
   if (!t.rules.length) return "当日の注意事項が空です";
   if (!t.priv.some((x) => /協賛企業/.test(x) && /共有/.test(x) && /メールアドレス/.test(x))) return "個人情報の扱いには、名前やメールアドレスを協賛企業に共有することを書いてください。この説明がないと、共有の同意になりません";
@@ -188,6 +189,7 @@ function clean(b, c) {
   const e = {
     name: str(b.name, 40), kana: kata2hira(str(b.kana, 60)), grade: b.grade, school: str(b.school, 60), pref: b.pref, email: normEmail(b.email),
     how: b.how, why: b.why, photo: b.photo === true ? true : b.photo === false ? false : null, care: str(b.care, 200), goal: b.by || !T.goalOn ? "" : str(b.goal, 60), cv: Number.isInteger(b.cv) && b.cv >= 0 && b.cv <= T.v ? b.cv : T.v,
+    intro: str(b.intro, 40),
     x: T.extras.map((q) => ({ q: q.q, a: str(b.x && b.x[q.id], 100) })).filter((q) => q.a),
   };
   if (!e.name) return ["名前を入れてください", "name"];
@@ -196,6 +198,8 @@ function clean(b, c) {
   if (!PREFS.includes(e.pref)) return ["お住まいの都道府県を選んでください", "pref"];
   if (e.email && !validEmail(e.email)) return ["メールアドレスの形を確認してください", "email"];
   if (!ok("hows", e.how)) return ["知ったきっかけを1つ選んでください", "how"];
+  if (!T.refs.includes(e.how)) e.intro = "";
+  else if ("intro" in b && !e.intro) return ["紹介してくれた方のお名前を入れてください", "intro"]; // 欄がなかった頃の画面を開いたままの人は、名前なしで受け付ける
   if (!ok("whys", e.why)) return ["一番の目的を1つ選んでください", "why"];
   if (e.photo === null) return ["写真・動画への写り込みについて選んでください", "photo"];
   if (e.grade === "高校1年" && typeof b.u16 !== "boolean") return ["いま15歳かどうかを選んでください", "u16"];
@@ -205,7 +209,7 @@ function clean(b, c) {
   e.share = true; // 協賛企業への共有は全員（申込画面に明記し、同意したうえで申し込む。15歳以下は保護者の同意も必須）
   return e;
 }
-const row = (e) => ({ n: e.name, k: e.kana, g: e.grade, s: e.school, p: e.pref, m: e.email, h: e.how, w: e.why, un: e.email && !e.mailAt && e.status === "ok" ? 1 : 0, ph: e.photo, sh: !!e.share, u: !!e.u16, c: e.care, gl: e.goal || "", x: e.x || [], r: e.ref || "", by: e.by || "", ap: e.app ? 1 : 0, d: e.day ? 1 : 0, st: e.status, at: e.at, me: refOf(e.id) });
+const row = (e) => ({ n: e.name, k: e.kana, g: e.grade, s: e.school, p: e.pref, m: e.email, h: e.how, w: e.why, un: e.email && !e.mailAt && e.status === "ok" ? 1 : 0, ph: e.photo, sh: !!e.share, u: !!e.u16, c: e.care, gl: e.goal || "", x: e.x || [], in: e.intro || "", r: e.ref || "", by: e.by || "", ap: e.app ? 1 : 0, d: e.day ? 1 : 0, st: e.status, at: e.at, me: refOf(e.id) });
 
 // 名簿：1件ずつの申込（正本）のうち、前回から変わった分だけを読んで控えを更新する
 async function gather(prefix, index, map) {
@@ -224,7 +228,7 @@ let quick = { at: 0, rows: null }; // 受付の名前検索用（20秒使い回�
 async function rosterQuick() { if (!quick.rows || Date.now() - quick.at > 20000) quick = { at: Date.now(), rows: await roster() }; return quick.rows; }
 
 /* ---------------- Discordへのお知らせ（環境変数 DISCORD_ENTRY_WEBHOOK を入れると動く） ---------------- */
-// 未成年が多いので、名前・学校名・メールは流さない。まとめて送るので、申込が集中してもDiscordの制限にかからない
+// 流すのは名前・学年・きっかけだけ（本人の指示）。学校名・メール・紹介者の名前は流さない。名前は設定でいつでも外せる。まとめて送るので、申込が集中してもDiscordの制限にかからない
 const hookURL = () => { const h = (process.env.DISCORD_ENTRY_WEBHOOK || "").trim(); return /^https:\/\/((ptb|canary)\.)?(discord|discordapp)\.com\/api\/(v\d+\/)?webhooks\/\d+\//.test(h) ? h : ""; };
 const hookSend = (content) => fetch(hookURL(), { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ content, allowed_mentions: { parse: [] } }) }).catch(() => ({ ok: false, status: 0 }));
 // 控えメールが1日の上限に近づいた・達した・送信エラーが出たときに、それぞれ1日1回だけ知らせる（無料プランで続けるため、有料にする時機がわかるように）
@@ -247,8 +251,8 @@ async function discord(rows) {
   const f = `${PRE}entry/discord.json`, to = Date.now(); let from = 0;
   await updateJ(f, (d) => { from = d.at; d.at = to; }, { at: 0 });
   const live = rows.filter((x) => x.st === "ok"), fresh = live.filter((x) => x.at > from && x.at <= to).sort((x, y) => x.at - y.at); if (!fresh.length) return 0;
-  const line = (x) => `・${x.g}／${x.p}／きっかけ：${x.h}／目的：${x.w}`;
-  const content = `**NEXY SUMMIT 2027 の申込 ＋${fresh.length}人（合計 ${live.length}人）**\n${fresh.slice(0, 15).map(line).join("\n")}${fresh.length > 15 ? `\nほか ${fresh.length - 15}人` : ""}`;
+  const c = await cfg(), md = (v) => String(v).replace(/([\\*_~`|>#\[\]()<:@])/g, "\\$1"), line = (x) => `・${c.dn === false ? "" : md(x.n) + "／"}${x.g}／${md(x.h)}`;
+  const content = `**NEXY SUMMIT 2027 の申込 ＋${fresh.length}人（合計 ${live.length}人）**\n${fresh.slice(0, 20).map(line).join("\n")}${fresh.length > 20 ? `\nほか ${fresh.length - 20}人` : ""}`;
   const r = await hookSend(content);
   if (!r.ok) { console.error("entry discord", r.status); await updateJ(f, (d) => { d.at = from; }, { at: 0 }); return 0; } // 送れなかった分は次の回に
   return fresh.length;
@@ -287,7 +291,7 @@ async function start(req, b, e, f) {
   return enter(c, true);
 }
 
-const cfgView = (c) => ({ open: isOpen(c), openedAt: c.openedAt || 0, desk: !!c.desk, undo: !!c.prev, at: c.at || 0, text: textOf(c) });
+const cfgView = (c) => ({ open: isOpen(c), openedAt: c.openedAt || 0, desk: !!c.desk, dn: c.dn !== false, undo: !!c.prev, at: c.at || 0, text: textOf(c) });
 // 参加者には未成年が多いので、代表以外の運営が受付の画面で名前を見られるのは、当日か、代表が練習用に開けたときだけ
 const deskOK = async () => jstDay() === DAY || !!(await cfg()).desk;
 
@@ -408,6 +412,7 @@ async function route(req) {
       }
       if (typeof b.open === "boolean") { d.open = b.open; if (b.open && !d.openedAt) d.openedAt = Date.now(); }
       if (typeof b.desk === "boolean") d.desk = b.desk;
+      if (typeof b.dn === "boolean") d.dn = b.dn;
       d.at = Date.now();
     }, { v: 0 });
     if (bad) return err(bad, 409);

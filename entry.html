@@ -155,7 +155,7 @@ function form(){
   <div class="f" id="schoolF"><label for="school">学校名<em>任意</em></label><input id="school" autocomplete="off" maxlength="60" value="${esc(v.school)}"></div>
   <div class="f"><label for="email">メールアドレス<em>お持ちでない方は空欄</em></label><input id="email" type="email" inputmode="email" autocomplete="${by?"off":"email"}" autocapitalize="none" maxlength="254" value="${esc(v.email)}"><p class="hp">入場券と開催前のお知らせを送ります</p></div>
   <button class="btn o">次へ</button>`:step===2?`<h2 class="vh">参加目的</h2>
-  ${rad("how",esc(C.howQ)+"<em>1つ選択</em>",C.hows.map(x=>[x,x]),1)}${rad("why",esc(C.whyQ)+"<em>1つ選択</em>",C.whys.map(x=>[x,x]),1)}
+  ${rad("how",esc(C.howQ)+"<em>1つ選択</em>",C.hows.map(x=>[x,x]),1)}<div class="f" id="introF" hidden><label for="intro">紹介してくれた方のお名前<em>本名</em></label><input id="intro" autocomplete="off" maxlength="40" value="${esc(v.intro)}" placeholder="例：山田 太郎" aria-describedby="introH"><p class="hp" id="introH">相手の方の本名を、フルネームで書いてください</p></div>${rad("why",esc(C.whyQ)+"<em>1つ選択</em>",C.whys.map(x=>[x,x]),1)}
   ${by||!C.goalOn?"":`<div class="f"><label for="goal">${esc(C.goalQ)}<em>任意</em></label><input id="goal" autocomplete="off" maxlength="60" value="${esc(v.goal)}" placeholder="${esc(C.goalEx)}"></div>`}${C.extras.map(extra).join("")}
   <div class="nav2"><button type="button" class="btn s" id="bk">戻る</button><button class="btn o">次へ</button></div>`:`<h2 class="vh">確認・同意</h2>
   ${rad("photo","会場の写真・動画への写り込み",[["true","写ってもよい"],["false","写りたくない"]],0,"公式サイトやSNSで使います。写りたくない方には、当日目印をお渡しします")}
@@ -166,19 +166,21 @@ function form(){
   <div class="hp0" aria-hidden="true"><label>ここには何も入れないでください<input id="web" tabindex="-1" autocomplete="off"></label></div>
   <p class="bad" id="err" role="alert"></p><div class="nav2"><button type="button" class="btn s" id="bk">戻る</button><button class="btn o" id="go">申し込む</button></div>`)+`</form>${step===1&&tks().length?`<p class="center"><button class="lnk" id="mine">申込済みの入場券を見る</button></p>`:""}`;
   const f=$("fm");f.onsubmit=e=>{e.preventDefault();next()};if($("bk"))$("bk").onclick=()=>{grab();step--;form()};if($("mine"))$("mine").onclick=()=>{by="";ticket(0)};
-  const sync=()=>{if($("schoolF"))$("schoolF").hidden=NOSCHOOL.includes($("grade").value);if($("guard"))$("guard").hidden=!isU16()};f.onchange=sync;f.oninput=e=>{const b=e.target.closest(".f");if(b)b.querySelectorAll(".bad").forEach(x=>x.remove())};sync();top0(by?"友だちの申込":"参加申込",step===1&&!by);
+  const sync=()=>{if($("schoolF"))$("schoolF").hidden=NOSCHOOL.includes($("grade").value);if($("guard"))$("guard").hidden=!isU16();if($("introF"))$("introF").hidden=!needIntro()};f.onchange=sync;f.oninput=e=>{const b=e.target.closest(".f");if(b)b.querySelectorAll(".bad").forEach(x=>x.remove())};sync();top0(by?"友だちの申込":"参加申込",step===1&&!by);
 }
+const needIntro=()=>(C.refs||[]).includes((document.querySelector("[name=how]:checked")||{}).value);
 const isU16=()=>U16.includes(v.grade)||(v.grade==="高校1年"&&(document.querySelector("[name=u16]:checked")||{}).value==="true");
 function grab(){
-  for(const k of ["name","kana","grade","school","pref","email","goal"])if($(k))v[k]=$(k).value.trim();
+  for(const k of ["name","kana","grade","school","pref","email","goal","intro"])if($(k))v[k]=$(k).value.trim();
   for(const k of ["how","why","photo","u16"])if($(k)){const c=document.querySelector(`[name=${k}]:checked`);if(c)v[k]=k==="photo"||k==="u16"?c.value==="true":c.value}
   main.querySelectorAll("[data-x]").forEach(e=>{(v.x=v.x||{})[e.dataset.x]=e.value.trim()});
+  if($("introF")&&!needIntro())delete v.intro;
   if($("agreeC")){v.agree=$("agreeC").checked;v.guard=isU16()&&$("guardC").checked}
   if(NOSCHOOL.includes(v.grade))v.school="";
 }
 function bad(id,msg){document.querySelectorAll(".bad:not(#err)").forEach(x=>x.remove());document.querySelectorAll("[aria-invalid]").forEach(x=>x.removeAttribute("aria-invalid"));if(!id)return true;
   const el=$(id),b=el.closest(".f")||el,p=document.createElement("p");p.className="bad";p.setAttribute("role","alert");p.textContent=msg;b.append(p);const t=el.matches("input,select,textarea")?el:el.querySelector("input");t.setAttribute("aria-invalid","true");t.focus({preventScroll:true});b.scrollIntoView({block:"center"});return false}
-const STEP={name:1,kana:1,grade:1,pref:1,email:1,how:2,why:2,photo:3,u16:3,guard:3,agree:3};
+const STEP={name:1,kana:1,grade:1,pref:1,email:1,how:2,intro:2,why:2,photo:3,u16:3,guard:3,agree:3};
 async function next(){
   if(busy)return;grab();bad();
   if(step===1){
@@ -189,7 +191,7 @@ async function next(){
     if(!v.pref)return bad("pref","都道府県を選んでください");
     if(v.email&&!/^[^\s@]+@[^\s@]+\.[A-Za-z]{2,}$/.test(v.email))return bad("email","メールアドレスの形を確認してください");
     step=2;return form()}
-  if(step===2){if(!v.how)return bad("how","1つ選んでください");if(!v.why)return bad("why","1つ選んでください");step=3;return form()}
+  if(step===2){if(!v.how)return bad("how","1つ選んでください");if(needIntro()&&!v.intro)return bad("intro","紹介してくれた方の本名を、フルネームで入れてください");if(!v.why)return bad("why","1つ選んでください");step=3;return form()}
   if(typeof v.photo!=="boolean")return bad("photo","どちらかを選んでください");
   if(v.grade==="高校1年"&&typeof v.u16!=="boolean")return bad("u16","どちらかを選んでください");
   if(isU16()&&!v.guard)return bad("guard","保護者と一緒に確認してから、チェックを入れてください");
