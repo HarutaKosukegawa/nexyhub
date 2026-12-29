@@ -123,7 +123,19 @@ async function role(req) {
 
 /* ---------------- 控えメール ---------------- */
 const jstDay = () => new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10);
-async function sendTicket(e, t) {
+// カレンダーの予定（.ics）。招待の形で送ると、Googleカレンダーなどに予定が入る。取り消しは同じ予定番号で送り、予定も消す
+// 予定はほかの人と共有されることがあるので、入場券のリンクや番号は入れない（予定番号も、入場券の番号からは分からない値にする）
+const icsText = (x) => String(x).replace(/\\/g, "\\\\").replace(/[\r\n]+/g, "\\n").replace(/([,;])/g, "\\$1");
+const fold = (l) => { let out = "", n = 0; for (const c of l) { const w = Buffer.byteLength(c); if (n + w > 73) { out += "\r\n "; n = 1; } out += c; n += w; } return out; }; // 1行75バイトまで
+function ics(e, off) {
+  const ts = (d) => new Date(d).toISOString().replace(/[-:]|\.\d+/g, "");
+  return ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//NEXY//SUMMIT 2027//JA", "CALSCALE:GREGORIAN", "METHOD:" + (off ? "CANCEL" : "REQUEST"), "BEGIN:VEVENT",
+    "UID:summit2027-" + hmac("ics:" + e.id).replace(/[^A-Za-z0-9]/g, "").slice(0, 24) + "@nexyhub.jp", "SEQUENCE:" + (e.mailN || 0), "DTSTAMP:" + ts(Date.now()), "DTSTART:20270326T013000Z", "DTEND:20270326T100000Z",
+    "SUMMARY:NEXY SUMMIT 2027", "LOCATION:" + icsText("大田区産業プラザPiO 大展示ホール（東京都大田区南蒲田1-20-20）"), "DESCRIPTION:" + icsText("10:30開場・19:00終了（予定）。参加無料。\n入場券は、お申し込みの控えメールから開けます。\nhttps://www.nexyhub.jp/entry"),
+    "ORGANIZER;CN=NEXY SUMMIT:mailto:info@nexyhub.jp", "ATTENDEE;CUTYPE=INDIVIDUAL;ROLE=REQ-PARTICIPANT;PARTSTAT=ACCEPTED;RSVP=FALSE:mailto:" + e.email,
+    "STATUS:" + (off ? "CANCELLED" : "CONFIRMED"), "TRANSP:OPAQUE", ...(off ? [] : ["BEGIN:VALARM", "ACTION:DISPLAY", "DESCRIPTION:NEXY SUMMIT 2027", "TRIGGER:-P1D", "END:VALARM"]), "END:VEVENT", "END:VCALENDAR", ""].map(fold).join("\r\n");
+}
+async function sendTicket(e, t, off) {
   if (!e.email || !(process.env.RESEND_API_KEY || process.env.SUMMIT_FS_DIR)) return false;
   // 有料プランにしたら ENTRY_MAIL_PAID=1 を入れる（数を数えずに送る）。入れるまでは、アプリの「メールで戻る」と合わせて1日70通まで（無料枠を使い切ると、運営のログインメールが止まるため）
   if (!process.env.ENTRY_MAIL_PAID) {
@@ -131,11 +143,11 @@ async function sendTicket(e, t) {
     await updateJ("db/mailcount.json", (d) => { if (d.day !== day) { d.day = day; d.n = 0; } ok = d.n < max; if (!ok) return false; d.n++; }, { day: "", n: 0 });
     if (!ok) return false;
   }
-  const subject = "NEXY SUMMIT 2027 お申し込みの控え（入場券）";
-  const text = `${e.name} さん\n\nNEXY SUMMIT 2027 へのお申し込みを受け付けました。\n当日は、下のページに出るQRコードを受付で見せてください。\n\n入場券・参加者アプリ：${SITE()}/entry#t=${t}&m=${mailKey(e.id)}\n\n日時：2027年3月26日（金）10:30開場（予定）\n会場：大田区産業プラザPiO 大展示ホール\n参加費：無料\n\n・画面のQRコードは、画像で保存しておくと電波がなくても使えます\n・同じページから、参加者アプリにログインした状態で入れます
+  const subject = off ? "NEXY SUMMIT 2027 参加の取り消し" : "NEXY SUMMIT 2027 お申し込みの控え（入場券）", cal = ics(e, off);
+  const text = off ? `${e.name} さん\n\nNEXY SUMMIT 2027 への参加の取り消しを受け付けました。\nカレンダーに入った予定は、自動で消えることがあります。残っているときは、手動で消してください。\n\nもう一度参加するときは、入場券のページの「もう一度参加する」を押してください。\n${SITE()}/entry\n\n学生団体NEXY` : `${e.name} さん\n\nNEXY SUMMIT 2027 へのお申し込みを受け付けました。\n当日は、下のページに出るQRコードを受付で見せてください。\n\n入場券・参加者アプリ：${SITE()}/entry#t=${t}&m=${mailKey(e.id)}\n\n日時：2027年3月26日（金）10:30開場（予定）\n会場：大田区産業プラザPiO 大展示ホール\n参加費：無料\n\n・画面のQRコードは、画像で保存しておくと電波がなくても使えます\n・同じページから、参加者アプリにログインした状態で入れます\n・カレンダーに予定が入らないときは、入場券のページの「Googleカレンダーに追加」から入れられます
 ・スマートフォンがなくても、受付で名前を伝えれば入場できます\n・来られなくなったときは、入場券のページから取り消せます\n・このメールのリンクは、ほかの人に送らないでください\n\n心当たりがない場合は、info@nexyhub.jp までお知らせください。\n\n学生団体NEXY`;
-  if (process.env.SUMMIT_FS_DIR && !process.env.RESEND_API_KEY) { await (await getStore()).write(`mail/${e.email}.txt`, subject + "\n" + text); return true; }
-  const send = () => fetch("https://api.resend.com/emails", { method: "POST", headers: { authorization: "Bearer " + process.env.RESEND_API_KEY, "content-type": "application/json", "idempotency-key": "entry-" + e.id + "-" + (e.mailN || 0) }, body: JSON.stringify({ from: process.env.MAIL_FROM || "NEXY SUMMIT <noreply@nexyhub.jp>", to: [e.email], reply_to: "info@nexyhub.jp", subject, text }) });
+  if (process.env.SUMMIT_FS_DIR && !process.env.RESEND_API_KEY) { await (await getStore()).write(`mail/${e.email}.txt`, subject + "\n" + text + "\n" + cal); return true; }
+  const send = () => fetch("https://api.resend.com/emails", { method: "POST", headers: { authorization: "Bearer " + process.env.RESEND_API_KEY, "content-type": "application/json", "idempotency-key": "entry-" + e.id + "-" + (e.mailN || 0) }, body: JSON.stringify({ from: process.env.MAIL_FROM || "NEXY SUMMIT <noreply@nexyhub.jp>", to: [e.email], reply_to: "info@nexyhub.jp", subject, text, attachments: [{ filename: "nexy-summit-2027.ics", content: Buffer.from(cal).toString("base64"), content_type: `text/calendar; charset=utf-8; method=${off ? "CANCEL" : "REQUEST"}` }] }) });
   // 送信サービスは1秒10通まで。混んでいたら1回だけ待って送り直し、だめなら定期の送り直し（a=mailrest）に任せる
   for (let i = 0; i < 2; i++) {
     const r = await send(); if (r.ok) return true;
@@ -143,7 +155,7 @@ async function sendTicket(e, t) {
     await new Promise((x) => setTimeout(x, 800 + Math.random() * 1400));
   }
 }
-const trySend = (e, t) => sendTicket(e, t).catch((x) => { console.error("entry mail", x && x.message); return false; });
+const trySend = (e, t, off) => sendTicket(e, t, off).catch((x) => { console.error("entry mail", x && x.message); return false; });
 
 /* ---------------- 入力の確認 ---------------- */
 function clean(b) {
@@ -303,7 +315,9 @@ async function route(req) {
     if (a === "cancel" || a === "undo") {
       const st = a === "cancel" ? "cancel" : "ok";
       if (st === "ok" && Date.now() >= CLOSE_AT) return err("申込の受付は終了しました", 409);
-      e = await updateJ(f, (d) => { if (d.status === st) return false; d.status = st; d.changedAt = Date.now(); }, e);
+      let sw = false;
+      e = await updateJ(f, (d) => { sw = d.status !== st; if (!sw) return false; d.status = st; d.changedAt = Date.now(); d.mailN = (d.mailN || 0) + 1; }, e);
+      if (sw && e.email && e.mailN <= 8) await trySend(e, b.t, st === "cancel"); // カレンダーの予定も合わせて消す・入れ直す（切り替えの繰り返しでメールが増え続けないよう上限あり）
     }
     if (a === "link") { // アプリのカードと申込をつなぐ（入場したときに、アプリの参加記録へ自動で反映するため）
       const c = cookie(req, "nx").toUpperCase().replace(/[^A-Z0-9]/g, "");

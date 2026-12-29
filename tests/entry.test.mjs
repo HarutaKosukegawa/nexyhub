@@ -19,6 +19,10 @@ const files = (d) => { try { return fs.readdirSync(`${DIR}/${d}`); } catch { ret
 const A = await call("apply", base); assert.equal(A.s, 200, JSON.stringify(A.j)); assert.match(A.j.t, /^[A-Z2-9]{16}$/); assert.equal(A.j.mailed, true);
 assert.deepEqual(Object.keys(A.j.ticket).sort(), ["grade", "id", "kids", "name", "photo", "ref", "status"]);
 const mail = fs.readFileSync(`${DIR}/mail/hanako@example.com.txt`, "utf8"); assert.ok(mail.includes("/entry#t=" + A.j.t));
+// カレンダーの招待：予定番号は取り消しと同じ、入場券の番号やリンクは入れない、1行75バイトまで
+const calOf = (m) => m.slice(m.indexOf("BEGIN:VCALENDAR")), C1 = calOf(mail), uid = (c) => c.match(/UID:(\S+)/)[1], seq = (c) => +c.match(/SEQUENCE:(\d+)/)[1];
+assert.match(C1, /METHOD:REQUEST\r\n/); assert.match(C1, /DTSTART:20270326T013000Z/); assert.match(C1, /DTEND:20270326T100000Z/); assert.ok(C1.replace(/\r\n /g, "").includes("mailto:hanako@example.com"));
+assert.ok(!C1.includes(A.j.ticket.id) && !C1.replace(/\r\n /g, "").includes(A.j.t)); assert.ok(C1.split("\r\n").every((l) => Buffer.byteLength(l) <= 75));
 // 券の合言葉は、保存したファイルにそのまま残らない。QRの番号では券を開けない
 for (const f of files("entry/p")) assert.ok(!fs.readFileSync(`${DIR}/entry/p/${f}`, "utf8").includes(A.j.t));
 assert.equal((await call("ticket", { t: A.j.ticket.id })).s, 404); assert.equal((await call("ticket", { t: A.j.t })).j.ticket.name, "山田 花子");
@@ -37,7 +41,8 @@ for (let i = 0; i < 3; i++) assert.equal((await call("apply", { ...base, name: "
 assert.equal((await call("apply", { ...base, name: "友3", by: A.j.t })).s, 409);
 // 取り消し・もどす・取り消したあとの申込しなおし
 assert.equal((await call("cancel", { t: B.j.t })).j.ticket.status, "cancel"); assert.equal((await call("undo", { t: B.j.t })).j.ticket.status, "ok");
-await call("cancel", { t: A.j.t }); const A2 = await call("apply", base); assert.ok(A2.j.t && A2.j.t !== A.j.t);
+await call("cancel", { t: A.j.t }); { const c = calOf(fs.readFileSync(`${DIR}/mail/hanako@example.com.txt`, "utf8")); assert.match(c, /METHOD:CANCEL/); assert.match(c, /STATUS:CANCELLED/); assert.equal(uid(c), uid(C1)); assert.ok(seq(c) > seq(C1)); }
+const A2 = await call("apply", base); assert.ok(A2.j.t && A2.j.t !== A.j.t);
 // 名簿は管理者だけ
 assert.equal((await list()).s, 403); assert.equal((await list(STAFF)).s, 403); assert.equal((await list(OWN + "x")).s, 403); assert.equal((await list(sign({ e: "owner@example.com", x: now - 1 }))).s, 403);
 const L = await list(OWN); assert.equal(L.s, 200); assert.equal(L.j.rows.length, 6);
