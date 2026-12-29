@@ -34,7 +34,7 @@ const d = await call("apply", { ...base, name: "山田花子" }); assert.equal(d
 for (const [ch, f] of [[{ name: " " }, "name"], [{ kana: "山田" }, "kana"], [{ grade: "x" }, "grade"], [{ pref: "" }, "pref"], [{ email: "a@b" }, "email"], [{ how: "" }, "how"], [{ why: "x" }, "why"], [{ photo: "true" }, "photo"], [{ agree: false }, "agree"], [{ grade: "高校1年" }, "u16"], [{ grade: "高校1年", u16: true }, "guard"], [{ grade: "中学2年" }, "guard"]]) {
   const r = await call("apply", { ...base, name: "別の人", ...ch }); assert.equal(r.s, 400); assert.equal(r.j.field, f);
 }
-// メールなしの中学生（保護者の了解あり）。協賛への提供は、未成年の学年では記録しない
+// メールなしの中学生（保護者の同意あり）
 const B = await call("apply", { ...base, name: "中学 太郎", kana: "ちゅうがく たろう", grade: "中学2年", email: "", guard: true, share: true }); assert.equal(B.s, 200); assert.equal(B.j.mailed, false);
 assert.equal((await call("apply", { ...base, name: "中学 太郎", kana: "ちゅうがく たろう", grade: "中学2年", email: "", guard: true })).j.dup, true);
 // 友だちの分は3人まで。誰の紹介かが残る
@@ -47,7 +47,7 @@ const A2 = await call("apply", base); assert.ok(A2.j.t && A2.j.t !== A.j.t);
 // 名簿は管理者だけ
 assert.equal((await list()).s, 403); assert.equal((await list(STAFF)).s, 403); assert.equal((await list(OWN + "x")).s, 403); assert.equal((await list(sign({ e: "owner@example.com", x: now - 1 }))).s, 403);
 const L = await list(OWN); assert.equal(L.s, 200); assert.equal(L.j.rows.length, 6);
-const kid = L.j.rows.find((r) => r.n === "中学 太郎"); assert.equal(kid.sh, false); assert.equal(kid.u, true);
+const kid = L.j.rows.find((r) => r.n === "中学 太郎"); assert.equal(kid.sh, true); assert.equal(kid.u, true);
 assert.equal(L.j.rows.find((r) => r.n === "友0").r, A.j.ticket.ref); assert.ok(!JSON.stringify(L.j).includes(A.j.t));
 fs.rmSync(`${DIR}/entry/index.json`); assert.equal((await list(OWN)).j.rows.length, 6);
 // アプリのカードとつなぐ
@@ -109,6 +109,11 @@ const OWN2 = sign({ e: "owner@example.com", x: now + 9e9 }), ST = sign({ e: "sta
   process.env.OWNER_EMAILS = keepO + ",other@example.com"; const other = sign({ e: "other@example.com", x: now + 9e9 }); assert.equal(await rl(other), "staff"); assert.equal((await list(other)).s, 403); assert.equal((await call("hook", {}, other)).s, 403);
   assert.equal((await list("")).s, 403); assert.equal(await rl(OWN2), "owner"); delete process.env.ENTRY_LIST_EMAILS; assert.equal((await list(OWN2)).s, 403);
   process.env.OWNER_EMAILS = keepO; process.env.ENTRY_LIST_EMAILS = keepL; }
+// 協賛企業への共有は全員。15歳以下は保護者の同意がないと申し込めない。「どんな自分になりたいか」は任意で、代理申込では聞かない
+{ const mine = await call("apply", { ...base, name: "大学生本人", grade: "大学2年", goal: "挑戦できる自分" }); assert.equal((await call("apply", { ...base, name: "中三本人", grade: "中学3年" })).j.field, "guard");
+  await call("apply", { ...base, name: "中三本人", grade: "中学3年", guard: true, share: false }); await call("apply", { ...base, name: "大学生代理", grade: "大学2年", by: mine.j.t, goal: "x" });
+  now += 120000; const R2 = (await list(OWN2)).j.rows, of = (n) => R2.find((r) => r.n === n); for (const n of ["大学生本人", "中三本人", "大学生代理"]) assert.equal(of(n).sh, true);
+  assert.equal(of("大学生本人").gl, "挑戦できる自分"); assert.equal(of("中三本人").gl, ""); assert.equal(of("大学生代理").gl, ""); }
 // 当日の読み取り：運営だけ。二度読みは1回に数え、退場・再入場も残る
 fs.writeFileSync(DIR + "/db/staff.json", JSON.stringify({ staff: { "staff@example.com": { role: "staff" } } }));
 const qid = "NX27:" + A2.j.ticket.id, scan = (b, ck = ST) => call("scan", { id: qid, ...b }, ck);
