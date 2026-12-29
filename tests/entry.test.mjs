@@ -49,13 +49,37 @@ const code = "ABCDEFGHJKLM", app = crypto.createHash("sha256").update("nexy27:" 
 assert.equal((await call("link", { t: A2.j.t }, "nx=" + code)).s, 401);
 fs.mkdirSync(DIR + "/db", { recursive: true }); fs.writeFileSync(DIR + "/db/people.json", JSON.stringify({ people: { [app]: {} } }));
 assert.equal((await call("link", { t: A2.j.t }, "nx=" + code)).s, 200); assert.equal(JSON.parse(fs.readFileSync(`${DIR}/entry/p/${A2.j.ticket.id}.json`)).app, app);
+// 申し込んだ人は、ログイン済みでアプリに入れる
+{
+  const sm = await import(new URL("../api/summit.js", import.meta.url).href);
+  const start = async (b, ck = "") => { const r = await mod.POST({ url: "https://x/api/entry?a=start", method: "POST", headers: hd(ck), text: async () => JSON.stringify(b) }); return { s: r.status, ck: (r.headers.get("set-cookie") || "").split(";")[0] }; };
+  const me = async (ck) => (await sm.GET({ url: "https://x/api/summit?a=me", method: "GET", headers: hd(ck) })).json(), ppl = async (ck) => (await sm.GET({ url: "https://x/api/summit?a=people", method: "GET", headers: hd(ck) })).json();
+  const register = async (ck, name) => { const r = await sm.POST({ url: "https://x/api/summit?a=register", method: "POST", headers: hd(ck), text: async () => JSON.stringify({ profile: { name, title: "高校2年", doing: "企画", grade: "高校生" } }) }); return r.json(); };
+  fs.writeFileSync(DIR + "/db/people.json", JSON.stringify({ people: {} })); now += 60000;
+  const N = await call("apply", { ...base, name: "新規", email: "new@example.com" }), m = fs.readFileSync(`${DIR}/mail/new@example.com.txt`, "utf8").match(/&m=(\w+)/)[1];
+  assert.ok(!JSON.stringify(N.j).includes(m)); // メールの印は、画面には返さない
+  const s = await start({ t: N.j.t }); assert.equal(s.s, 200); const M = (await me(s.ck)).me; assert.equal(M.draft, true); assert.equal(M.name, "新規"); assert.equal(M.grade, "高校生");
+  assert.equal((await ppl(s.ck)).locked, false); assert.equal((await ppl(s.ck)).people.length, 0); assert.equal((await ppl("")).locked, true); // 登録するまで一覧に出ない
+  assert.equal((await start({ t: N.j.t })).ck, s.ck); // 別の端末から開いても同じカード
+  assert.equal((await start({ t: N.j.t, m })).ck, s.ck); const g = await register(s.ck, "新規"); assert.equal(g.created, true); assert.equal(g.mail, true); assert.equal((await ppl(s.ck)).people.length, 1);
+  // 同じメールの別の申込：控えメールから開いた本人だけが前のカードに戻れる。画面から（他人がアドレスを書いただけ）では入れない
+  const X = await call("apply", { ...base, name: "別名", email: "new@example.com" }), x1 = await start({ t: X.j.t }); assert.notEqual(x1.ck, s.ck);
+  const mx = fs.readFileSync(`${DIR}/mail/new@example.com.txt`, "utf8").match(/&m=(\w+)/)[1]; assert.equal((await start({ t: X.j.t, m: mx })).ck, s.ck); assert.notEqual((await start({ t: X.j.t, m: "x" + mx })).s, 500);
+  // 友だちの分は、本人に届いたメールからだけ
+  const F = await call("apply", { ...base, name: "友人", email: "f@example.com", by: N.j.t }); assert.equal((await start({ t: F.j.t })).s, 403);
+  assert.equal((await start({ t: F.j.t, m: fs.readFileSync(`${DIR}/mail/f@example.com.txt`, "utf8").match(/&m=(\w+)/)[1] })).s, 200);
+}
 // 同時の申込でも取りこぼさない
 const many = await Promise.all(Array.from({ length: 8 }, (_, i) => call("apply", { ...base, name: "同時" + i, email: "" })));
 assert.ok(many.every((r) => r.s === 200), JSON.stringify(many.map((r) => r.j)));
-assert.equal((await list(OWN)).j.rows.length, 14);
+assert.equal((await list(OWN)).j.rows.length, 17);
 await call("cancel", { t: many[0].j.t }); assert.equal((await list(OWN)).j.rows.find((r) => r.n === "同時0").st, "cancel"); // 変わった分だけ読み直す
 // 通信が切れて送り直した本人には同じ券を返す。目印が違えば返さない
 const rid = "a1b2c3d4e5f6a7b8c9d0", R1 = await call("apply", { ...base, name: "再送", rid }); assert.equal((await call("apply", { ...base, name: "再送", rid })).j.t, R1.j.t); assert.ok(!(await call("apply", { ...base, name: "再送", rid: rid + "x" })).j.t);
+// Discord：名前・学校名・メールを流さない。同じ人を2回流さない
+{ const sent = [], of = globalThis.fetch; globalThis.fetch = async (u, o) => { sent.push(o.body); return new Response(""); }; process.env.DISCORD_ENTRY_WEBHOOK = "https://discord.com/api/webhooks/1/x";
+  const go = () => mod.GET({ url: "https://x/api/entry?a=mailrest", method: "GET", headers: hd("") }); now += 120000; await go(); now += 120000; await go(); globalThis.fetch = of; delete process.env.DISCORD_ENTRY_WEBHOOK;
+  assert.equal(sent.length, 1); assert.match(sent[0], /合計 \d+人/); assert.ok(!/山田|テスト高校|example\.com|同時/.test(sent[0])); assert.ok(JSON.parse(sent[0]).content.length < 2000); }
 // メールの上限を超えた分は未送信として残り、あとで1回だけ届く
 const cnt = () => JSON.parse(fs.readFileSync(DIR + "/db/mailcount.json")); fs.writeFileSync(DIR + "/db/mailcount.json", JSON.stringify({ ...cnt(), n: 70 }));
 const U = await call("apply", { ...base, name: "未送信", email: "late@example.com" }); assert.equal(U.j.mailed, false); const late = () => fs.existsSync(DIR + "/mail/late@example.com.txt"); assert.ok(!late());
@@ -65,6 +89,17 @@ fs.writeFileSync(DIR + "/db/mailcount.json", JSON.stringify({ day: "", n: 0 }));
 let last; for (let i = 0; i < 1001; i++) last = await call("apply", {}, "", "1.2.3.4"); assert.equal(last.s, 429);
 assert.equal((await call("apply", { ...base, name: "機械", web: "x" })).s, 400);
 // 受付前は閉じている／前日で締め切る
-const dir = process.env.SUMMIT_FS_DIR; now = Date.parse("2027-03-26T00:00:00+09:00"); assert.equal((await call("apply", { ...base, name: "当日" })).s, 409); now = Date.parse("2027-01-12T12:00:00+09:00");
+const dir = process.env.SUMMIT_FS_DIR; now = Date.parse("2027-03-26T12:00:00+09:00"); assert.equal((await call("apply", { ...base, name: "当日" })).s, 200);
+const OWN2 = sign({ e: "owner@example.com", x: now + 9e9 }), ST = sign({ e: "staff@example.com", x: now + 9e9 }); assert.equal((await list(OWN2)).j.rows.find((r) => r.n === "当日").d, 1);
+// 当日の読み取り：運営だけ。二度読みは1回に数え、退場・再入場も残る
+fs.writeFileSync(DIR + "/db/staff.json", JSON.stringify({ staff: { "staff@example.com": { role: "staff" } } }));
+const qid = "NX27:" + A2.j.ticket.id, scan = (b, ck = ST) => call("scan", { id: qid, ...b }, ck);
+assert.equal((await scan({}, "")).s, 403); assert.equal((await call("scan", { id: "NX27:AAAAAAAAAAAA" }, ST)).s, 404); assert.equal((await list(ST)).s, 403);
+const s1 = await scan({ dir: "in" }); assert.equal(s1.j.again, false); assert.equal(s1.j.p.name, "山田 花子"); assert.ok(!("email" in s1.j.p));
+now += 600000; assert.equal((await scan({ dir: "in" })).j.again, true);
+now += 3600000; assert.equal((await scan({ dir: "out", at: now - 600000 })).j.p.log.length, 2); now += 600000; await scan({ dir: "in" });
+const vr = (await list(OWN2)).j.rows.find((r) => r.id === A2.j.ticket.id).v; assert.deepEqual(vr.map((x) => x.d), ["in", "out", "in"]); assert.equal(vr[1].at - vr[0].at, 3600000);
+assert.equal((await call("find", { q: "やまだ" }, ST)).j.list.length >= 1, true); assert.equal((await call("find", { q: "やまだ" })).s, 403);
+now = Date.parse("2027-03-26T17:00:00+09:00"); assert.equal((await call("apply", { ...base, name: "閉場後" })).s, 409); now = Date.parse("2027-01-12T12:00:00+09:00");
 delete process.env.SUMMIT_FS_DIR; assert.equal((await call("apply", { ...base, name: "受付前" })).s, 403); process.env.ENTRY_OPEN = "1"; process.env.SUMMIT_FS_DIR = dir;
 fs.rmSync(DIR, { recursive: true, force: true }); console.log("ok: 参加申込");

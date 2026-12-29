@@ -88,7 +88,7 @@ async function getStore() {
 // JSONファイルを楽観ロックで更新する（同時に書き込まれても取りこぼさない）
 async function updateJSON(key, fn, empty) {
   const s = await getStore();
-  for (let i = 0; i < 4; i++) {
+  for (let i = 0; i < 8; i++) { // 申込の直後に登録が重なっても、上書きで人が消えないように長めにやり直す
     const cur = await s.read(key);
     const data = cur ? JSON.parse(cur.body.toString("utf8")) : structuredClone(empty);
     const out = fn(data);
@@ -96,13 +96,13 @@ async function updateJSON(key, fn, empty) {
     const body = JSON.stringify(data);
     // 保存先で読んだETagは条件付き書き込みに合わないことがあるため、最後の1回は上書きで保存して止めない
     try {
-      await s.write(key, body, { ifMatch: cur && i < 3 ? cur.etag : undefined });
+      await s.write(key, body, { ifMatch: cur && i < 7 ? cur.etag : undefined });
       cache.set(key, { t: Date.now(), v: data });
       return data;
     } catch (e) {
       if (!e.precondition) throw e;
       console.warn("summit retry", key, i);
-      await new Promise((r) => setTimeout(r, 60 * 2 ** i + Math.random() * 80));
+      await new Promise((r) => setTimeout(r, Math.min(1200, 60 * 2 ** i) * (0.5 + Math.random())));
     }
   }
   throw new Error("busy");
@@ -282,6 +282,10 @@ async function wipePerson(pid) {
   await s.del(`photos/${pid}.jpg`); await s.del(`prefs/${pid}.json`);
 }
 
+// 参加申込（/entry）からログイン済みでアプリに入った人の、書きかけのカード。本人が登録するまでメンバー一覧には出さない
+const draftFile = (pid) => `draft/${pid}.json`;
+async function draftOf(pid) { if (!pid) return null; const r = await (await getStore()).read(draftFile(pid)); return r ? JSON.parse(r.body.toString("utf8")) : null; }
+
 /* ---------------- routes ---------------- */
 async function route(req) {
   const url = new URL(req.url);
@@ -297,6 +301,7 @@ async function route(req) {
     if (a === "me") {
       const db = id ? await readJSON(PEOPLE, EMPTY_PEOPLE, 10000, false) : await readJSON(PEOPLE, EMPTY_PEOPLE); // 登録済みの人は自分の登録がすぐ反映されるよう最新を、まだの人はCDNから
       const mine = id && db.people[id] ? publicPerson(id, db.people[id]) : null;
+      if (id && !mine) { const d = await draftOf(id); if (d) return json({ me: { id, name: d.name, grade: d.grade, title: d.title, draft: true }, code: null, mail: false, prefs: null, role: admin ? "admin" : "member", staff, count: Object.keys(db.people).length }); }
       let prefs = null;
       if (mine) { const r = await s.read(`prefs/${id}.json`); prefs = r ? JSON.parse(r.body.toString("utf8")) : null; }
       return json({ me: mine, code: mine ? fmtCode(code) : null, mail: !!(mine && db.people[id].mh), prefs, role: admin ? "admin" : mine ? "member" : "guest", staff, count: Object.keys(db.people).length });
@@ -304,7 +309,7 @@ async function route(req) {
     if (a === "people") {
       let db = await readJSON(PEOPLE, EMPTY_PEOPLE);
       if (id && !db.people[id] && url.searchParams.get("g") !== "1") db = await readJSON(PEOPLE, EMPTY_PEOPLE, 0); // 登録したばかりの人
-      const member = admin || (id && db.people[id]);
+      const member = admin || (id && (db.people[id] || (await draftOf(id))));
       const count = Object.keys(db.people).length;
       if (!member || url.searchParams.get("g") === "1") {
         const wants = Object.values(db.people).map((p) => p.want).filter((w) => w && w.length <= 14).slice(0, 16);
@@ -318,7 +323,7 @@ async function route(req) {
       const pid = (url.searchParams.get("id") || "").replace(/[^a-f0-9]/g, "").slice(0, 24);
       let db = await readJSON(PEOPLE, EMPTY_PEOPLE);
       if (!admin && id && !db.people[id]) db = await readJSON(PEOPLE, EMPTY_PEOPLE, 0); // 登録したばかりの人
-      if (!(admin || (id && db.people[id]))) return new Response("", { status: 403 });
+      if (!(admin || (id && (db.people[id] || (await draftOf(id)))))) return new Response("", { status: 403 });
       // 写真は変えると pv（時刻）が変わる。2分以内に変えた写真は最新を読み、それ以外は保存先のCDNから読む
       const pv = (db.people[pid] && db.people[pid].pv) || 0, recent = Date.now() - pv < 120000;
       const r = await s.read(`photos/${pid}.jpg`, { cdn: !recent });
@@ -350,7 +355,9 @@ async function route(req) {
     let useCode = code, created = false;
     const dbNow = await readJSON(PEOPLE, EMPTY_PEOPLE, 0);
     if (!useCode || !dbNow.people[idOf(useCode)]) { if (!useCode) { useCode = newCode(); created = true; } }
-    const pid = idOf(useCode);
+    const pid = idOf(useCode), dr = dbNow.people[pid] ? null : await draftOf(pid);
+    if (dr) created = true;
+    const newMh = dr && dr.mh && !(await linkedCode(dr.mh)) ? dr.mh : ""; // 控えメールから入った人は、確認済みのメールをカードにも登録する（コードをなくしても戻れる）
     let pv;
     if (typeof b.photo === "string") {
       if (b.photo === "") { await s.del(`photos/${pid}.jpg`); pv = 0; }
@@ -366,8 +373,10 @@ async function route(req) {
     const now = Date.now();
     const db = await updateJSON(PEOPLE, (d) => {
       const old = d.people[pid] || {};
-      d.people[pid] = { ...prof, open: old.createdAt ? (b.profile.open === undefined ? old.open : prof.open) : true, pv: pv === undefined ? old.pv || 0 : pv, createdAt: old.createdAt || now, updatedAt: now, ...(old.mh ? { mh: old.mh } : {}) };
+      d.people[pid] = { ...prof, open: old.createdAt ? (b.profile.open === undefined ? old.open : prof.open) : true, pv: pv === undefined ? old.pv || 0 : pv, createdAt: old.createdAt || now, updatedAt: now, ...(old.mh || newMh ? { mh: old.mh || newMh } : {}) };
     }, EMPTY_PEOPLE);
+    if (newMh) await s.write(linkFile(newMh), JSON.stringify({ c: seal(useCode) }));
+    if (dr) await s.del(draftFile(pid));
     if (b.prefs && typeof b.prefs === "object") {
       await s.write(`prefs/${pid}.json`, JSON.stringify(cleanPrefs(b.prefs)));
     }

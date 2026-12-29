@@ -7,17 +7,52 @@
 <meta name="theme-color" content="#02102B">
 <link rel="icon" href="/app/icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;700;900&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@900&family=Noto+Sans+JP:wght@400;700;900&display=swap" rel="stylesheet">
 <style>
 :root{--navy:#02102B;--teal:#40BCB8;--teal-d:#0F716E;--orange:#F54600;--btn:#D93E00;--bg:#EAF7F6;--line:#C5D3DB;--sub:#4A5A6C}
 *{box-sizing:border-box}html{-webkit-text-size-adjust:100%}
 body{margin:0;background:var(--bg);color:var(--navy);font:400 16px/1.7 "Noto Sans JP",sans-serif;line-break:strict;word-break:auto-phrase;padding-bottom:env(safe-area-inset-bottom)}
 [hidden]{display:none!important}button,input,select,textarea{font:inherit;color:inherit}
-.top{background:var(--navy) url(/img/summit2027/paint_tr.webp) right top/170px no-repeat;color:#fff;padding:20px 20px 64px}
-.top>div,main{max-width:520px;margin:auto}
-.top img{height:58px;display:block;background:#fff;border-radius:10px;padding:5px 10px}
-.top h1{font-size:24px;font-weight:900;margin:14px 0 2px;line-height:1.35}.top p{margin:0;font-size:14px}
-main{padding:0 16px 48px;margin-top:-44px}
+.num{font-family:Inter,"Noto Sans JP",sans-serif;font-weight:900}
+.hero{position:relative;overflow:hidden;background:#fff;text-align:center;padding:26px 16px 0}
+.hero::before,.hero::after{content:"";position:absolute;background-size:contain;background-repeat:no-repeat;pointer-events:none}
+.hero::before{left:-64px;top:-50px;width:210px;height:264px;background-image:url(/img/summit2027/paint_tl.webp)}
+.hero::after{right:-26px;top:-20px;width:128px;height:356px;background-image:url(/img/summit2027/paint_rm.webp)}
+.hero>*{position:relative;z-index:1}.hero .lg{width:min(270px,66vw);height:auto;display:block;margin:0 auto}
+.hero h1{font-size:clamp(25px,7.4vw,40px);font-weight:900;line-height:1.4;margin:14px 0 10px}.hero h1 span{display:block}
+.hero h1 i{font-style:normal;display:inline-block;background:var(--orange);color:#fff;padding:0 .2em;transform:rotate(-2deg);margin-right:.06em}
+.day{display:inline-flex;align-items:center;gap:12px;background:var(--navy);color:#fff;padding:8px 24px;clip-path:polygon(16px 0,100% 0,calc(100% - 16px) 100%,0 100%);text-align:left}
+.day .num{font-size:50px;line-height:1.05;letter-spacing:-.03em}.day span{font-size:13px;font-weight:700;line-height:1.5}
+.hero .go{max-width:360px;margin:16px auto 0}.hero .go small{display:block;font-size:13px;font-weight:700;margin-top:6px}
+.ph1{margin:-6px -16px 0;height:270px;background:url(/img/summit2027/hero_group.webp) center 62%/cover;clip-path:polygon(0 34px,100% 0,100% 100%,0 100%);z-index:0!important}
+.top{position:relative;background:var(--navy);color:#fff;padding:16px 20px 62px;overflow:hidden}
+.top::after{content:"";position:absolute;right:-20px;top:-70px;width:190px;height:270px;background:url(/img/summit2027/paint_br.webp) right bottom/contain no-repeat}
+.top>div{max-width:520px;margin:auto;position:relative;z-index:1}.top img{height:52px;display:block;background:#fff;border-radius:10px;padding:5px 10px}
+.top h2{font-size:23px;margin:10px 0 0}.top p{margin:0;font-size:14px}
+.facts{max-width:760px;margin:-30px auto 0;padding:0 16px;display:grid;grid-template-columns:1fr 1fr;gap:8px;position:relative;z-index:2}
+.facts div{border-radius:14px;padding:12px 14px;font-weight:700;font-size:14px;line-height:1.5}.facts b{display:block;font-size:12px}.facts strong{font-size:16px;letter-spacing:-.02em;font-weight:900;line-height:1.35;display:block}
+.facts div:nth-child(1){background:var(--btn);color:#fff}.facts div:nth-child(2){background:var(--teal)}.facts div:nth-child(3){background:#FFC233}.facts div:nth-child(4){background:var(--navy);color:#fff}
+.about{max-width:760px;margin:auto;padding:26px 0 6px}.about h2,.about>p{padding:0 16px}.about h2{margin-bottom:4px}.about>p{margin:0 0 12px;font-size:15px}
+.rail{display:flex;gap:12px;overflow-x:auto;padding:4px 16px 16px;scroll-snap-type:x mandatory;scrollbar-width:none}.rail::-webkit-scrollbar{display:none}
+.rail article{flex:0 0 min(66%,250px);scroll-snap-align:center;border-radius:16px;overflow:hidden;color:#fff;background:var(--c)}
+.rail article:nth-child(2){color:var(--navy)}.rail img{width:100%;height:132px;object-fit:cover;display:block}.rail div{padding:10px 14px 14px}
+.rail b{font-size:21px;font-weight:900;display:block}.rail p{margin:0;font-size:13px;line-height:1.6;font-weight:700}
+@media(min-width:720px){.rail article{flex:1}.facts{grid-template-columns:repeat(4,1fr)}.ph1{height:360px}.hero::before{width:300px;height:380px}.hero::after{width:190px;height:530px}}
+.ent{position:relative;background:var(--navy) url(/img/summit2027/paint_bl.webp) -60px 100%/240px no-repeat;overflow:hidden}
+.ent::before{content:"";position:absolute;right:0;top:0;width:150px;height:212px;background:url(/img/summit2027/paint_tr.webp) right top/contain no-repeat}
+.ent .eh{position:relative;color:#fff;text-align:center;padding:26px 16px 58px}.ent .eh h2{font-size:26px;margin:0}.ent .eh p{margin:2px 0 0;font-size:14px}
+body:not(.intro) .hero,body:not(.intro) .facts,body:not(.intro) .about,body:not(.intro) .ent .eh,body.intro .top{display:none}
+body:not(.intro) .ent{background:none;overflow:visible}body:not(.intro) .ent::before{display:none}
+.card.apc{background:linear-gradient(160deg,#40BCB8 0 58%,#2FA5A1 58%);color:var(--navy);overflow:hidden}
+.apc h2{font-size:23px;margin-bottom:2px}.apc>p{margin:0 0 12px;font-size:14px;font-weight:700}
+.apc ul{list-style:none;margin:0 0 16px;padding:0;display:grid;gap:8px}.apc li{background:#fff;border-radius:14px;padding:10px 12px;display:grid;grid-template-columns:46px 1fr;gap:12px;align-items:center;line-height:1.45}
+.apc li b{display:block;font-size:15px;font-weight:900}.apc li span{font-size:13px;color:var(--sub)}.apc svg{width:46px;height:46px;display:block}
+.apc .sm{font-size:13px;margin:10px 0 0;font-weight:400}
+.card.wow{color:#fff;text-align:center;position:relative;overflow:hidden}.wow h2{font-size:25px;margin:0 0 4px}.wow p{margin:0;font-size:14px;font-weight:700}
+.card.wow{background:var(--btn)}.strip{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin:0 0 12px}.strip img{width:100%;height:92px;object-fit:cover;object-position:50% 12%;border-radius:10px;display:block}
+@media(prefers-reduced-motion:no-preference){.wow{animation:pop .5s cubic-bezier(.2,1.5,.4,1)}.hero h1 i{animation:tilt .6s .2s cubic-bezier(.2,1.6,.4,1) backwards}.btn{transition:transform .12s}.btn:active{transform:scale(.97)}}
+@keyframes pop{from{transform:scale(.85);opacity:0}}@keyframes tilt{from{transform:rotate(8deg) scale(.7)}}
+main{max-width:520px;margin:-44px auto 0;padding:0 16px 48px;position:relative;z-index:1}
 .card{background:#fff;border-radius:18px;padding:22px 18px;box-shadow:0 6px 24px rgba(2,16,43,.1);margin-bottom:16px}
 .test{background:#FFC233;text-align:center;font-weight:700;font-size:13px;padding:6px 12px}
 .steps{display:flex;gap:6px;list-style:none;margin:0 0 18px;padding:0}
@@ -44,7 +79,7 @@ details{font-size:14px;margin:0 0 14px}summary{font-weight:700;cursor:pointer;mi
 details li{margin-bottom:6px}details ul{padding-left:1.2em;margin:0}
 .hp0{position:absolute;left:-9999px}
 .tk{padding:0;overflow:hidden;text-align:center}
-.tk .hd{background:var(--orange);color:#fff;font-weight:900;font-size:19px;padding:12px}.tk.off .hd{background:#5A6675}
+.tk .hd{background:var(--navy);color:#fff;font-weight:900;font-size:19px;padding:12px}.tk.off .hd{background:#5A6675}
 .tk .bd{padding:18px}.tk .nm{font-size:24px;font-weight:900;line-height:1.35;overflow-wrap:anywhere}.tk .gr{font-size:14px;color:var(--sub)}
 .tk .qr{width:min(240px,72vw);margin:12px auto 4px;display:block;image-rendering:pixelated}
 .tk .no{font-size:14px;font-weight:700;letter-spacing:.08em}
@@ -58,18 +93,27 @@ details li{margin-bottom:6px}details ul{padding-left:1.2em;margin:0}
 </style></head>
 <body>
 <div class="test" id="test" hidden>確認用の画面です。ここでの申込は、本番には入りません</div>
-<header class="top"><div><img src="/img/summit2027/logo_2027.png" alt="NEXY SUMMIT 2027"><h1 id="ttl">参加申込</h1><p>2027年3月26日（金）大田区産業プラザPiO<br>参加費無料</p></div></header>
-<main id="main"><div class="card"><p class="center">読み込んでいます</p></div></main>
+<header class="hero"><img class="lg" src="/img/summit2027/logo_2027.png" alt="NEXY SUMMIT 2027" width="1200" height="565">
+<h1><span><i>「やりたい」</i>は、</span><span>ここで見つかる</span></h1>
+<div class="day"><b class="num">3.26</b><span>2027年・金曜日<br>大田区産業プラザPiO</span></div>
+<div class="go"><a class="btn o" href="#ent" id="jump">参加を申し込む（無料）</a><small>約1分で終わります</small></div><div class="ph1" role="img" aria-label="NEXY SUMMIT 2026の集合写真"></div></header>
+<section class="facts" aria-label="開催概要"><div><b>日時</b><strong>3月26日（金）</strong>10:30〜19:00（予定）</div><div><b>会場</b><strong>大田区産業プラザPiO</strong>京急蒲田駅から徒歩3分</div><div><b>対象</b><strong>中学生・高校生・大学生</strong>一人での参加も歓迎です</div><div><b>参加費</b><strong>無料</strong>途中からの参加・途中退出もできます</div></section>
+<section class="about"><h2>どんなイベント？</h2><p>1日で「聞く・話す・出会う」をすべて体験できる、学生のためのサミットです。</p><div class="rail">
+<article style="--c:#D93E00"><img src="/img/summit2027/r26_stage.webp" alt="ステージのセッション"><div><b>聞く</b><p>同世代や大人の挑戦を、セッションとプレゼン大会で</p></div></article>
+<article style="--c:#40BCB8"><img src="/img/summit2027/r26_table.webp" alt="テーブルで話す参加者"><div><b>話す</b><p>少人数のテーブルで、初めて会う同世代と</p></div></article>
+<article style="--c:#02102B"><img src="/img/summit2027/r26_wall.webp" alt="ボードを見る参加者"><div><b>出会う</b><p>気になる団体や先輩に、その場で声をかける</p></div></article></div></section>
+<header class="top"><div><img src="/img/summit2027/logo_2027.png" alt="NEXY SUMMIT 2027"><h2 id="ttl">参加申込</h2><p>2027年3月26日（金）10:30〜19:00（予定）<br>大田区産業プラザPiO</p></div></header>
+<div class="ent" id="ent"><div class="eh"><h2>参加申込</h2><p>3つの画面で、約1分です</p></div>
+<main id="main"><div class="card"><p class="center">読み込んでいます</p></div></main></div>
 <noscript><p style="padding:20px">この申込ページは、JavaScriptを有効にすると使えます。使えない場合は info@nexyhub.jp までご連絡ください。</p></noscript>
 <script src="/assets/vendor/qrcode.js"></script>
 <script>
 const $=i=>document.getElementById(i),main=$("main"),esc=s=>String(s??"").replace(/[&<>"']/g,c=>"&#"+c.charCodeAt(0)+";");
 const GRADES=["小学生","中学1年","中学2年","中学3年","高校1年","高校2年","高校3年","専門学校・高専","大学1年","大学2年","大学3年","大学4年以上","大学院","社会人","保護者","教員","その他"];
-const HOWS=["友人・家族","NEXYの運営メンバー","登壇者・出展企業","学校","NEXYの過去のイベント","チラシ・ポスター","Instagram","X・TikTok","Web検索","その他"];
+const HOWS=["友人・家族","NEXYの運営メンバー","登壇者・出展企業","学校","NEXYの過去のイベント","Instagram","X・TikTok","Web検索","その他"];
 const WHYS=["同世代の挑戦している人と出会う","大人・経営者と話す","やりたいことを見つける","仲間を探す・活動を広げる","興味のあるテーマを学ぶ","楽しそうだから","付き添い・見学"];
 const PREFS="東京都,神奈川県,埼玉県,千葉県,北海道,青森県,岩手県,宮城県,秋田県,山形県,福島県,茨城県,栃木県,群馬県,新潟県,富山県,石川県,福井県,山梨県,長野県,岐阜県,静岡県,愛知県,三重県,滋賀県,京都府,大阪府,兵庫県,奈良県,和歌山県,鳥取県,島根県,岡山県,広島県,山口県,徳島県,香川県,愛媛県,高知県,福岡県,佐賀県,長崎県,熊本県,大分県,宮崎県,鹿児島県,沖縄県,海外".split(",");
 const U16=["小学生","中学1年","中学2年","中学3年"],SHARE=["高校3年","専門学校・高専","大学1年","大学2年","大学3年","大学4年以上","大学院"],NOSCHOOL=["社会人","保護者","その他"];
-const APPG=g=>/^中学/.test(g)?"中学生":/^高校/.test(g)?"高校生":/^(大学|専門)/.test(g)?"大学生":g==="小学生"?"":"大人";
 /* 入場券はこの端末に控える（tは券の合言葉。画面には出さない） */
 const TK="nexy27-ticket";
 const tks=()=>{try{const a=JSON.parse(localStorage.getItem(TK));return Array.isArray(a)?a.filter(x=>x&&x.t):[]}catch(e){return mem}};let mem=[];
@@ -78,7 +122,7 @@ const api=async(a,b)=>{let r;try{r=await fetch("/api/entry?a="+a,b?{method:"POST
   const j=await r.json().catch(()=>({}));if(!r.ok)throw Object.assign(new Error(j.error||"うまく処理できませんでした。もう一度お試しください"),{status:r.status,field:j.field});return j};
 const newRid=()=>[...crypto.getRandomValues(new Uint8Array(12))].map(x=>x.toString(16).padStart(2,"0")).join("");let rid=newRid();
 let ref=new URLSearchParams(location.search).get("r")||"",by="",v={},step=1,busy=false;
-const top0=t=>{$("ttl").textContent=t;window.scrollTo(0,0);const h=main.querySelector("h2");if(h){h.tabIndex=-1;h.focus({preventScroll:true})}};
+let first=true;const top0=(t,intro)=>{document.body.classList.toggle("intro",!!intro);$("ttl").textContent=t;if(intro&&!first)$("ent").scrollIntoView();else window.scrollTo(0,0);if(first&&intro){first=false;return}first=false;const h=main.querySelector("h2");if(h){h.tabIndex=-1;h.focus({preventScroll:true})}};
 
 /* ---- 申込の3画面 ---- */
 const sel=(id,label,list,ph)=>`<div class="f"><label for="${id}">${label}</label><select id="${id}"><option value="">${ph}</option>${list.map(x=>`<option ${v[id]===x?"selected":""}>${x}</option>`).join("")}</select></div>`;
@@ -111,7 +155,7 @@ function form(){
   <div class="hp0" aria-hidden="true"><label>ここには何も入れないでください<input id="web" tabindex="-1" autocomplete="off"></label></div>
   <p class="bad" id="err" role="alert"></p><button class="btn o" id="go">申し込む</button><button type="button" class="btn s" id="bk">戻る</button>`)+`</form>${step===1&&tks().length?`<p class="center"><button class="lnk" id="mine">申込済みの入場券を見る</button></p>`:""}`;
   const f=$("fm");f.onsubmit=e=>{e.preventDefault();next()};if($("bk"))$("bk").onclick=()=>{grab();step--;form()};if($("mine"))$("mine").onclick=()=>{by="";ticket(0)};
-  const sync=()=>{if($("schoolF"))$("schoolF").hidden=NOSCHOOL.includes($("grade").value);if($("guard"))$("guard").hidden=!isU16()};f.onchange=sync;f.oninput=e=>{const b=e.target.closest(".f");if(b)b.querySelectorAll(".bad").forEach(x=>x.remove())};sync();top0(by?"友だちの申込":"参加申込");
+  const sync=()=>{if($("schoolF"))$("schoolF").hidden=NOSCHOOL.includes($("grade").value);if($("guard"))$("guard").hidden=!isU16()};f.onchange=sync;f.oninput=e=>{const b=e.target.closest(".f");if(b)b.querySelectorAll(".bad").forEach(x=>x.remove())};sync();top0(by?"友だちの申込":"参加申込",step===1&&!by);
 }
 const isU16=()=>U16.includes(v.grade)||(v.grade==="高校1年"&&(document.querySelector("[name=u16]:checked")||{}).value==="true");
 function grab(){
@@ -149,18 +193,24 @@ function dup(mailed){main.innerHTML=`<div class="card"><h2>この内容は申込
   if($("mine"))$("mine").onclick=()=>{by="";ticket(0)};$("re").onclick=()=>{step=1;form()};top0("参加申込")}
 
 /* ---- 入場券 ---- */
+const ic=(bg,p)=>`<svg viewBox="0 0 46 46" aria-hidden="true"><rect width="46" height="46" rx="12" fill="${bg}"/><g fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">${p}</g></svg>`;
+const APP_UL=`<ul>
+<li>${ic("#D93E00",'<circle cx="17" cy="18" r="5"/><circle cx="31" cy="20" r="4"/><path d="M8 34c1-7 17-7 18 0M29 29c5-1 9 1 9 5"/>')}<div><b>当日までに、来る人がわかる</b><span>登録した人のやりたいことを見て、話したい人を見つけられます</span></div></li>
+<li>${ic("#02102B",'<rect x="9" y="12" width="28" height="22" rx="4"/><circle cx="18" cy="21" r="3"/><path d="M14 29h8M27 20h5M27 26h5"/>')}<div><b>画面を見せるだけで自己紹介</b><span>やりたいことが大きく出る、自分のカードを作れます</span></div></li>
+<li>${ic("#6B55C9",'<path d="M9 12h28v18H22l-7 6v-6H9z"/><path d="M17 21l4 4 8-8"/>')}<div><b>話した人が残る</b><span>会った日とメモを記録して、イベントのあとも見返せます</span></div></li>
+<li>${ic("#0F716E",'<rect x="10" y="11" width="26" height="25" rx="4"/><path d="M10 19h26M17 8v6M29 8v6M17 27h4M25 27h4"/>')}<div><b>自分だけの予定表</b><span>見たいプログラムを選んで、マップと一緒に確認できます</span></div></li></ul>`;
 function qr(id){const q=qrcode(0,"M");q.addData("NX27:"+id);q.make();return q}
 const qrURL=id=>qr(id).createDataURL(8,24),fmt=id=>id.match(/.{4}/g).join("-");
 function ticket(i,msg){
   const a=tks(),c=a[i]||a[0];if(!c){step=1;return form()}i=a.indexOf(c);const t=c.v,off=t.status!=="ok";
   const own=a.find(x=>x.own&&x.v.status==="ok"),left=own?3-Math.max(own.v.kids||0,0):0;
   main.innerHTML=`${a.length>1?`<div class="tabs" role="group" aria-label="入場券の切り替え">${a.map((x,k)=>`<button data-i="${k}" aria-pressed="${k===i}">${esc(x.v.name)}</button>`).join("")}</div>`:""}
-  ${msg&&!off?`<div class="card" role="status"><h2 style="margin-bottom:6px">申込が完了しました</h2><p class="note" style="margin:0">${msg==="done"?"入場券をメールでも送りました。届かないときは、迷惑メールも確認してください。":msg==="late"?"入場券のメールは、少し遅れて届くことがあります。先に、下の「画像で保存する」で残しておいてください。":"下の「画像で保存する」を押して、入場券を残しておいてください。"}</p></div>`:""}
+  ${msg&&!off?`<div class="card wow" role="status"><h2>申込が完了しました</h2><p>${msg==="done"?"入場券をメールでも送りました。届かないときは、迷惑メールも確認してください。":msg==="late"?"入場券のメールは、少し遅れて届くことがあります。先に、下の「画像で保存する」で残しておいてください。":"下の「画像で保存する」を押して、入場券を残しておいてください。"}</p></div>`:""}
   <section class="card tk ${off?"off":""}" aria-label="入場券"><div class="hd">${off?"取り消し済み":"入場券"}</div><div class="bd"><div class="nm">${esc(t.name)}</div><div class="gr">${esc(t.grade)}</div>
   ${off?`<p>この申込は取り消されています。</p><button class="btn o" id="undo">もう一度参加する</button>`:`<img class="qr" src="${qrURL(t.id)}" alt="受付で読み取るQRコード"><div class="no">${fmt(t.id)}</div><p class="note" style="margin:8px 0 14px">当日、受付でこの画面を見せてください</p><button class="btn t" id="save">画像で保存する</button><div id="shot"></div>`}
   <ul class="info"><li><b>日時</b><span>2027年3月26日（金）10:30開場（予定）</span></li><li><b>会場</b><span>大田区産業プラザPiO 大展示ホール（京急蒲田駅から徒歩約3分）</span></li><li><b>持ち物</b><span>この入場券。スマートフォンがない場合は、受付で名前を伝えてください</span></li></ul></div></section>
-  ${off?"":`<div class="card">${c.own&&left>0?`<h2>友だちと一緒に参加</h2><button class="btn o" id="add">友だちの分も申し込む（あと${left}人）</button><button class="btn s" id="inv">友だちに申込ページを送る</button><p class="note center" id="invm" role="status" style="margin:8px 0 0"></p>`:`<h2>友だちを誘う</h2><button class="btn s" id="inv">友だちに申込ページを送る</button><p class="note center" id="invm" role="status" style="margin:8px 0 0"></p>`}</div>
-  ${c.own?`<div class="card" id="appc"><h2>参加者アプリ</h2><p class="note">プログラムや会場マップを見たり、当日会う人に自己紹介ができます。登録しなくても参加できます。</p><button class="btn t" id="app">アプリに自分のカードを作る</button></div>`:""}
+  ${off?"":`${c.own||c.m?`<section class="card apc" id="appc"><h2>次は、参加者アプリへ</h2><p>${c.own&&!c.m||c.m?"申込の情報でログインした状態で開きます。パスワードは要りません。":""}</p>${APP_UL}<button class="btn o" id="app">ログインしてアプリを開く</button><p class="bad" id="appe" role="alert" style="background:#fff;border-radius:8px;padding:6px 10px" hidden></p><p class="sm">名前などは、アプリでカードを登録するまでほかの人に見えません。アプリを使わなくても参加できます。</p></section>`:""}
+  <div class="card">${c.own&&left>0?`<h2>友だちと一緒に参加</h2><div class="strip"><img src="/img/summit2027/r26_talk.webp" alt=""><img src="/img/summit2027/r26_audience.webp" alt=""><img src="/img/summit2027/r26_food.webp" alt=""></div><button class="btn t" id="add">友だちの分も申し込む（あと${left}人）</button>`:`<h2>友だちを誘う</h2>`}<button class="btn s" id="inv">友だちに申込ページを送る</button><p class="note center" id="invm" role="status" style="margin:8px 0 0"></p></div>
   <p class="center" id="cx"><button class="lnk" id="cancel">参加を取り消す</button></p>`}
   ${off?`<p class="center"><button class="lnk" id="nw">新しく申し込む</button></p>`:""}`;
   main.querySelectorAll("[data-i]").forEach(b=>b.onclick=()=>ticket(+b.dataset.i));
@@ -168,14 +218,14 @@ function ticket(i,msg){
   on("save",()=>shot(t));on("add",()=>{by=own.t;v={};step=1;form()});on("nw",()=>{by="";v={};step=1;form()});
   on("inv",async()=>{const url=location.origin+"/entry?r="+t.ref,text="NEXY SUMMIT 2027（3月26日・参加無料）に一緒に行きませんか";if(navigator.share){try{await navigator.share({title:"NEXY SUMMIT 2027",text,url})}catch(e){}return}
     try{await navigator.clipboard.writeText(url);$("invm").textContent="リンクをコピーしました"}catch(e){$("invm").textContent=url}});
-  on("app",()=>{const g=APPG(t.grade);try{if(!sessionStorage.getItem("nexy27-draft"))sessionStorage.setItem("nexy27-draft",JSON.stringify({name:t.name.slice(0,20),title:t.grade,grade:g,tags:[]}))}catch(e){}location.href="/app#card"});
+  on("app",async()=>{const b=$("app"),e=$("appe");b.disabled=true;b.textContent="開いています";e.hidden=true;try{await api("start",{t:c.t,m:c.m||""});try{sessionStorage.removeItem("nexy27-draft")}catch(x){}location.href="/app"}catch(x){b.disabled=false;b.textContent="ログインしてアプリを開く";e.hidden=false;e.textContent=x.message}});
   const ch=async a=>{try{const r=await api(a,{t:c.t});const l=tks();l[i].v=r.ticket;setTks(l);ticket(i)}catch(x){const p=$("cx")||main.lastElementChild;p.insertAdjacentHTML("beforeend",`<span class="bad" role="alert" style="display:block">${esc(x.message)}</span>`)}};
   on("undo",()=>ch("undo"));
   on("cancel",()=>{$("cx").innerHTML=`<b>${esc(t.name)}さんの参加を取り消しますか？</b><br><button class="lnk" id="yes">取り消す</button><button class="lnk" id="no">やめる</button>`;$("yes").onclick=()=>ch("cancel");$("no").onclick=()=>ticket(i);$("no").focus()});
   top0("入場券");if(c.own&&!off)link(c.t);
 }
 /* アプリに登録済みの人は、申込とカードを自動でつなぐ */
-async function link(t){try{const r=await fetch("/api/summit?a=me",{credentials:"same-origin"});const j=await r.json();if(!j.me)return;await api("link",{t});if($("appc"))$("appc").innerHTML=`<h2>参加者アプリ</h2><p class="note">登録済みのカードとつながっています。</p><a class="btn t" href="/app">アプリを開く</a>`}catch(e){}}
+async function link(t){try{const r=await fetch("/api/summit?a=me",{credentials:"same-origin"});const j=await r.json();if(!j.me)return;await api("link",{t});if($("appc"))$("appc").innerHTML=j.me.draft?`<h2>あなたのカードを仕上げる</h2><p>ログインしています。カードを仕上げると、参加者があなたを見つけられます。</p>${APP_UL}<a class="btn o" href="/app">アプリを開く</a>`:`<h2>参加者アプリ</h2><p>登録済みのカードとつながっています。</p><a class="btn o" href="/app">アプリを開く</a>`}catch(e){}}
 async function shot(t){
   const W=900,H=1300,c=document.createElement("canvas");c.width=W;c.height=H;const x=c.getContext("2d");x.fillStyle="#fff";x.fillRect(0,0,W,H);x.fillStyle="#02102B";x.fillRect(0,0,W,150);x.textAlign="center";
   const w=(s,y,z,b,col)=>{x.fillStyle=col||"#02102B";do{x.font=`${b} ${z}px "Noto Sans JP",sans-serif`;z-=2}while(x.measureText(s).width>W-80);x.fillText(s,W/2,y)};
@@ -184,10 +234,10 @@ async function shot(t){
   w(fmt(t.id),1070,36,700);w("2027年3月26日（金）10:30開場（予定）",1160,38,700);w("大田区産業プラザPiO 大展示ホール",1220,34,400);
   const u=c.toDataURL("image/png");$("shot").innerHTML=`<p class="note" style="margin:12px 0 8px">スマートフォンは、画像を長押しして保存してください</p><img src="${u}" alt="入場券の画像"><a class="btn s" style="margin-top:10px" download="NEXY_SUMMIT_2027_入場券.png" href="${u}">ファイルとして保存</a>`}
 
-function closed(s){main.innerHTML=`<div class="card"><h2>${s.closed?"事前申込の受付は終了しました":"参加申込は2027年1月に始まる予定です"}</h2><p>${s.closed?"当日参加もできます。会場の受付にお越しください。":"始まったら、Instagramでお知らせします。"}</p><a class="btn o" href="https://www.instagram.com/nexy.hub/" rel="noopener">NEXYのInstagramを見る</a><a class="btn s" href="/summit.html">イベントの内容を見る</a></div>`;top0("参加申込")}
+function closed(s){main.innerHTML=`<div class="card"><h2>${s.closed?"申込の受付は終了しました":"参加申込は2027年1月に始まる予定です"}</h2><p>${s.closed?"たくさんのお申し込みをありがとうございました。":"始まったら、Instagramでお知らせします。"}</p><a class="btn o" href="https://www.instagram.com/nexy.hub/" rel="noopener">NEXYのInstagramを見る</a><a class="btn s" href="/summit.html">イベントの内容を見る</a></div>`;top0("参加申込",true)}
 (async()=>{
-  const m=/[#&]t=([A-Z2-9]{16})/.exec(location.hash);let show=-1;
-  if(m){history.replaceState(null,"",location.pathname+location.search);try{const r=await api("ticket",{t:m[1]}),a=tks();let i=a.findIndex(x=>x.t===m[1]);if(i<0){a.push({t:m[1],own:!a.some(x=>x.own),v:r.ticket});i=a.length-1}else a[i].v=r.ticket;setTks(a);show=i}catch(e){main.innerHTML=`<div class="card"><h2>入場券を開けませんでした</h2><p>${esc(e.message)}</p><p>当日は、受付で名前を伝えれば入場できます。</p></div>`;return top0("入場券")}}
+  const m=/[#&]t=([A-Z2-9]{16})/.exec(location.hash),mk=(/&m=([A-Za-z0-9]{8,24})/.exec(location.hash)||[])[1];let show=-1;
+  if(m){history.replaceState(null,"",location.pathname+location.search);try{const r=await api("ticket",{t:m[1]}),a=tks();let i=a.findIndex(x=>x.t===m[1]);if(i<0){a.push({t:m[1],own:!a.some(x=>x.own),v:r.ticket});i=a.length-1}else a[i].v=r.ticket;if(mk)a[i].m=mk;setTks(a);show=i}catch(e){main.innerHTML=`<div class="card"><h2>入場券を開けませんでした</h2><p>${esc(e.message)}</p><p>当日は、受付で名前を伝えれば入場できます。</p></div>`;return top0("入場券")}}
   let s={open:true};try{s=await api("state")}catch(e){}$("test").hidden=!s.test;
   if(show<0&&tks().length&&!ref)show=0;
   if(show>=0){ticket(show);if(!m){const a=tks();for(const x of a)try{x.v=(await api("ticket",{t:x.t})).ticket}catch(e){if(e.status===404)x.gone=1}
