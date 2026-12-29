@@ -1185,8 +1185,14 @@ body.certopen{overflow:hidden}
 .hub .wb{background:#F54600;color:#fff;border-radius:18px 34px 14px 30px/26px 12px 30px 14px;padding:.06em .36em .1em;transform:rotate(-2.5deg);box-shadow:5px 5px 0 #02102B}
 .hub p{font-size:14px;font-weight:700;margin:0;background:#fff;border-radius:12px;padding:8px 10px;justify-self:start}.hub .go{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin-top:6px}
 .evlist{display:grid;gap:10px}
-.evc{display:flex;align-items:center;justify-content:space-between;gap:12px;text-align:left;background:linear-gradient(135deg,#02102B,#0b2a5c);color:#fff;border-radius:18px;padding:16px 16px 16px 18px;border-left:8px solid #40BCB8;width:100%}
-.evc-l{display:grid;gap:3px}.evc-l small{font-size:12px;font-weight:800;color:#40BCB8;letter-spacing:.04em}.evc-l b{font-size:19px;font-weight:900}.evc-l span{font-size:12px;opacity:.8}
+.evc{display:flex;align-items:center;justify-content:space-between;gap:12px;text-align:left;background:linear-gradient(135deg,#02102B,#0b2a5c);color:#fff;border-radius:18px;padding:16px 16px 16px 18px;border-left:8px solid var(--ec,#40BCB8);width:100%}
+.evc.sm{padding-top:12px;padding-bottom:12px}.evc.past{opacity:.55}
+.evs-d{display:inline-block;margin-top:6px;padding:5px 14px;border-radius:999px;background:var(--ec);color:#02102B;font-weight:900;font-size:15px}
+.entry{margin-top:12px;border:2px solid var(--orange);border-radius:16px;padding:14px;display:grid;gap:6px;background:var(--orange-tint)}.entry b{font-size:16px;font-weight:900}.entry span{font-size:13px;line-height:1.6}.entry .btn{margin-top:4px}
+a.btn{display:flex;align-items:center;justify-content:center;text-decoration:none}
+.fld.bad input[type=text],.fld.bad textarea{border-color:var(--orange)!important;background:var(--orange-tint)!important}.fbad{color:var(--orange);font-size:13px;font-weight:900;margin:6px 0 0}
+.lost{margin-top:16px}.lost ol{margin:8px 0 0;padding-left:1.3em;display:grid;gap:8px;font-size:13px;line-height:1.6}
+.evc-l{display:grid;gap:3px}.evc-l small{font-size:12px;font-weight:800;color:var(--ec,#40BCB8);letter-spacing:.04em}.evc-l b{font-size:19px;font-weight:900}.evc-l span{font-size:12px;opacity:.8}
 .evc-r{display:flex;align-items:center;gap:6px;font-size:12px;white-space:nowrap}.evc-r b{font-size:22px;color:#F54600;margin:0 2px}.evc-r i{font-style:normal;font-size:26px;opacity:.7}
 .metbox{margin-top:12px;display:grid;gap:8px;background:var(--surface-2);border-radius:14px;padding:12px}
 .metbox.on{background:var(--teal-tint)}
@@ -1322,7 +1328,8 @@ const I={
 const STAR='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"><path d="M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.8L12 16.8l-5.2 2.8 1-5.8-4.3-4.1 5.9-.8z"/></svg>';
 const HEART='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"><path d="M12 20s-7.5-4.6-7.5-10.2A4.3 4.3 0 0112 7.3a4.3 4.3 0 017.5 2.5C19.5 15.4 12 20 12 20z"/></svg>';
 const SEARCH='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg>';
-const FAQ=[["1人で参加しても大丈夫？","大丈夫です。参加者の多くが1人参加です。交流ラウンジの時間は運営が声をかけてつなぎます。"],
+const FAQ=[["アプリに登録したら、参加申込は終わり？","いいえ。アプリの登録と、イベントの参加申込は別です。申込が始まったら、Instagramでお知らせします。"],
+    ["1人で参加しても大丈夫？","大丈夫です。参加者の多くが1人参加です。交流ラウンジの時間は運営が声をかけてつなぎます。"],
     ["途中から来たり、途中で帰ったりしてもいい？","いつでも入退場できます。再入場は名札を見せてください。"],
     ["お昼ごはんはどうする？","12:10–13:10が昼休憩です。食べる場所は決まりしだい、このアプリでお知らせします。"],
     ["持ち物は？","申込時のQR（スマホでOK）、筆記用具（ワークショップに参加する人）、上着（会場が冷えることがあります）。"],
@@ -1330,7 +1337,25 @@ const FAQ=[["1人で参加しても大丈夫？","大丈夫です。参加者の
     ["写真に写りたくない","受付で伝えてください。"]];
 const TABS=[["home","ホーム"],["people","メンバー"],["staff","運営"],["my","マイページ"]];
 const EVTABS=["ev","prog","map"];
-const EVENTS=[{id:"summit27",tab:"ev",name:"NEXY SUMMIT 2027",date:"2027.3.26 FRI",at:EVENT,place:"大田区産業プラザPiO",by:"学生団体NEXY",lead:"やりたいことがある中高大学生が集まって、話して、仲間を見つける1日。"}];
+// entry＝申込フォームのURL。空の間は「申込はまだ」の案内を出す。受付が始まったらここに入れる
+const IG_URL="https://www.instagram.com/nexy.hub/";
+const YORU={kind:"yoru",name:"深夜の語る場",by:"学生団体NEXY",time:"16:30〜19:30（16:00受付）",entry:""};
+const EVENTS=[{...YORU,id:"yoru0117",date:"2027.1.17 SUN",day:"1月17日（日）",at:new Date("2027-01-17T16:30:00+09:00"),end:new Date("2027-01-17T19:30:00+09:00"),place:"麻布台ヒルズ",addr:"パーソルキャリア株式会社（麻布台ヒルズ 森JPタワー）",way:"日比谷線 神谷町駅 直結",map:"麻布台ヒルズ 森JPタワー",fee:"無料",c:"#FFC233"},
+  {...YORU,id:"yoru0221",date:"2027.2.21 SUN",day:"2月21日（日）",at:new Date("2027-02-21T16:30:00+09:00"),end:new Date("2027-02-21T19:30:00+09:00"),place:"LODGE（永田町）",addr:"LODGE（東京ガーデンテラス紀尾井町 紀尾井タワー）",way:"永田町駅 直結",map:"東京ガーデンテラス紀尾井町 紀尾井タワー",fee:"1,000円（当日受付で、現金かPayPay）",sp:"NEXY設立1周年の特別回",c:"#F54600"},
+  {...YORU,id:"yoru0313",date:"2027.3.13 SAT",day:"3月13日（土）",at:new Date("2027-03-13T16:30:00+09:00"),end:new Date("2027-03-13T19:30:00+09:00"),place:"DIGITAL BASE（市ケ谷）",addr:"DIGITAL BASE（東急番町ビル）",way:"市ケ谷駅・麹町駅。入館方法は、参加が決まった方に案内します",map:"東急番町ビル",fee:"無料",c:"#40BCB8"},
+  {id:"summit27",tab:"ev",name:"NEXY SUMMIT 2027",date:"2027.3.26 FRI",at:EVENT,end:new Date("2027-03-26T17:00:00+09:00"),place:"大田区産業プラザPiO",by:"学生団体NEXY",entry:"",c:"#40BCB8"}];
+const evDay=e=>new Date(+e.at+9*3600e3).toISOString().slice(0,10);
+const evLeft=e=>Math.round((Date.parse(evDay(e))-Date.parse(todayJ()))/864e5);
+const evNow=()=>{const e=EVENTS.find(x=>evDay(x)===todayJ());return e?e.name:""};
+const evWhen=e=>new Date()>e.end?"開催済み":evLeft(e)===0?"<b>今日</b>":`あと<b>${evLeft(e)}</b>日`;
+function openEvent(id){const e=EVENTS.find(x=>x.id===id);if(!e)return;const past=new Date()>e.end;
+  openSheet(`<span class="evs-d" style="--ec:${e.c}">${e.day}</span><h3>${esc(e.name)}</h3>${e.sp?`<p style="font-weight:900;color:var(--orange);font-size:14px">${esc(e.sp)}</p>`:""}
+    <p class="d" style="margin-top:6px">高校生・大学生が集まり、活動・悩み・将来を本音で語り合う会です。1人での参加も歓迎です。</p>
+    <div class="panel kv" style="margin-top:12px"><div><span>時間</span><span>${e.time}</span></div><div><span>会場</span><span>${esc(e.addr)}</span></div><div><span>行き方</span><span>${esc(e.way)}</span></div><div><span>参加費</span><span>${esc(e.fee)}</span></div><div><span>対象</span><span>高校生・大学生</span></div></div>
+    ${past?'<div class="entry"><b>この回は終了しました</b></div>':entryHTML(e)}
+    <div class="acts"><a class="btn s" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(e.map)}" target="_blank" rel="noopener">地図を開く</a><a class="btn s" href="/yoru.html" target="_blank" rel="noopener">くわしく見る</a></div>`,e.name)}
+function entryHTML(e){return e.entry?`<div class="entry"><b>参加には申込が必要です</b><span>アプリに登録しただけでは、申込になりません。</span><a class="btn o" href="${esc(e.entry)}" target="_blank" rel="noopener">参加を申し込む</a></div>`
+  :`<div class="entry"><b>${e.id==="summit27"?"参加申込は2027年1月に始まる予定です":"参加申込は近日受付開始です"}</b><span>アプリに登録しただけでは、申込になりません。始まったらInstagramでお知らせします。</span><a class="btn o" href="${IG_URL}" target="_blank" rel="noopener">NEXYのInstagramを見る</a></div>`}
 
 /* ---------- program parts ---------- */
 function cardHTML(x,clash){const v=VEN[x.v];
@@ -1528,8 +1553,8 @@ function startHero(){clearInterval(heroTimer);const el=$("heroWord");if(!el)retu
   if(RM())return;heroIdx=0;heroTimer=setInterval(()=>{const w=$("heroWord");if(!w){clearInterval(heroTimer);return}
     const arr=heroWords();heroIdx=(heroIdx+1)%arr.length;w.classList.remove("in");w.classList.add("out");
     setTimeout(()=>{w.textContent=arr[heroIdx];w.classList.remove("out");void w.offsetWidth;w.classList.add("in");fitWord(w)},260)},2600)}
-function evCard(e){const days=Math.max(0,Math.ceil((e.at-new Date())/864e5));
-  return `<button class="evc" data-tab="${e.tab}"><span class="evc-l"><small>${e.date}</small><b>${esc(e.name)}</b><span>${esc(e.place)}　主催 ${esc(e.by)}</span></span><span class="evc-r">${e.at>new Date()?`あと<b>${days}</b>日`:"開催済み"}<i>›</i></span></button>`}
+function evCard(e){return `<button class="evc${e.tab?"":" sm"}${new Date()>e.end?" past":""}" style="--ec:${e.c}" ${e.tab?`data-tab="${e.tab}"`:`data-ev="${e.id}"`}><span class="evc-l"><small>${e.date}</small><b>${esc(e.name)}</b><span>${esc(e.place)}${e.sp?"・1周年の特別回":""}</span></span><span class="evc-r">${evWhen(e)}<i>›</i></span></button>`}
+const evSorted=()=>{const n=new Date();return [...EVENTS].sort((a,b)=>(n>a.end)-(n>b.end)||a.at-b.at)};
 // ペンキが飛び散った形（seedで形を固定）
 function splat(col,seed,r,x,y){let t=seed*9301+49297;const rnd=()=>(t=(t*9301+49297)%233280)/233280;
   const n=16,pts=[];for(let i=0;i<n;i++){const a=i/n*Math.PI*2;const k=i%2?0.62+rnd()*0.2:0.85+rnd()*0.35+(rnd()<.25?0.35:0);pts.push([Math.cos(a)*r*k,Math.sin(a)*r*k])}
@@ -1546,8 +1571,9 @@ function vHome(){
     <h1 class="hub-t" aria-label="「やりたい」を、ひとりにしない"><span class="wrow" aria-hidden="true"><span class="wb" id="heroWord">${esc(heroWords()[0])}</span></span><span class="rest" aria-hidden="true">を、ひとりにしない</span></h1>
     <p>イベントで出会った人と、そのあともつながっていられる場所です。</p>
     <div class="go">${mine?`<button class="btn o" data-show="1">カードを見せる</button><button class="btn s" data-tab="people">メンバーを見る</button>`:`<button class="btn o" data-reg="1">メンバー登録（1分・メール不要）</button>`}</div>
+    ${mine?"":`<button data-restore="1" style="display:block;width:100%;min-height:44px;margin-top:8px;border-radius:12px;background:rgba(255,255,255,.92);color:#02102B;font-size:13px;font-weight:800;text-align:center">前に登録した人はこちら（コードで戻る）</button>`}
   </section>
-  <section class="sec"><div class="sec-h"><h2>イベント</h2></div><div class="evlist">${EVENTS.map(evCard).join("")}</div></section>
+  <section class="sec"><div class="sec-h"><h2>イベント</h2></div><div class="evlist">${evSorted().map(evCard).join("")}</div></section>
   <section class="sec"><div class="sec-h"><h2>最近動いている人</h2><button data-tab="people">一覧を見る</button></div>
     ${!isMember()&&peopleState==="ready"?lockHTML(true):recent.length?`<div class="facerow">${recent.map(p=>`<button class="face" data-person="${esc(p.id)}">${avatar(p,"s")}<span>${esc(p.name)}</span></button>`).join("")}</div>`:
       `<div class="empty"><span>${peopleState==="loading"?"読み込み中…":"まだ誰も登録していません。最初の1人になろう"}</span></div>`}</section>
@@ -1570,10 +1596,11 @@ function vEvent(){
     <div class="hmeta"><span class="hdate">2027.3.26 FRI</span><button class="hvenue" data-tab="map" data-zone-go="ent"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"><path d="M12 21s-6.5-6.2-6.5-11a6.5 6.5 0 0113 0c0 4.8-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.3"/></svg>大田区産業プラザPiO</button></div>
     <h1 class="slog" aria-label="「やりたい」を、ひとりにしない"><span class="wrow" aria-hidden="true"><span class="wb" id="heroWord">${esc(heroWords()[0])}</span></span><span class="rest" aria-hidden="true">を、ひとりにしない</span></h1>
     <p class="lead">やりたいことがある中高大学生が集まって、話して、仲間を見つける1日。</p>
-    <div class="proof"><span class="stack" aria-hidden="true">${stack}</span><span><b>${n}</b>人が参加登録</span><span class="dot"></span><span>開催まで<b style="margin-left:4px">${days}</b>日</span></div>
+    <div class="proof"><span class="stack" aria-hidden="true">${stack}</span><span><b>${n}</b>人がアプリに登録</span><span class="dot"></span><span>開催まで<b style="margin-left:4px">${days}</b>日</span></div>
     <div class="go">${mine?`<button class="btn s" data-tab="people">メンバーを見る</button>`:`<button class="btn o" data-reg="1">メンバー登録</button>`}<button class="btn p" data-tab="prog">プログラム</button></div>
   </section>`;
   return top+`
+  ${dayMode()||new Date()>EVENT?"":`<section class="sec">${entryHTML(EVENTS.find(x=>x.id==="summit27"))}</section>`}
   ${next.length&&!dayMode()?`<section class="sec"><div class="sec-h"><h2>あなたの予定</h2><button data-tab="my">すべて</button></div><div class="cards">${next.map(x=>cardHTML(x)).join("")}</div></section>`:""}
   ${mine?`<section class="sec"><div class="sec-h"><h2>あなたのカード</h2><button data-tab="my">マイページ</button></div>
     <div class="mine-row">${avatar(mine,"")}<div><b>${esc(mine.name)}</b><span>${esc(mine.title)}</span></div><button class="btn o" data-show="1">見せる</button></div></section>`:`<section class="sec"><div class="sec-h"><h2>登録するとできること</h2></div>${benefitsHTML()}
@@ -1695,8 +1722,8 @@ function vMy(){
 }
 
 /* ---------- render ---------- */
-function renderTabs(){$("tabs").innerHTML=TABS.map(([k,l])=>`<button role="tab" aria-selected="${tab===k||(k==="home"&&EVTABS.includes(tab))}" data-tab="${k}">${I[k]}${l}${k==="my"&&(fav.size+talk.size)?`<span class="badge">${fav.size+talk.size}</span>`:""}</button>`).join("")}
-function evHead(){const e=EVENTS[0];return `<div class="evh"><button class="evback" data-tab="home" aria-label="イベント一覧に戻る">‹ イベント一覧</button><b>${esc(e.name)}</b></div><div class="seg seg3"><button aria-pressed="${tab==="ev"}" data-tab="ev">概要</button><button aria-pressed="${tab==="prog"}" data-tab="prog">プログラム</button><button aria-pressed="${tab==="map"}" data-tab="map">マップ</button></div>`}
+function renderTabs(){$("tabs").innerHTML=TABS.map(([k,l])=>`<button role="tab" aria-selected="${tab===k||(k==="home"&&EVTABS.includes(tab))}" data-tab="${k}">${I[k]}${l}</button>`).join("")}
+function evHead(){const e=EVENTS.find(x=>x.id==="summit27");return `<div class="evh"><button class="evback" data-tab="home" aria-label="イベント一覧に戻る">‹ イベント一覧</button><b>${esc(e.name)}</b></div><div class="seg seg3"><button aria-pressed="${tab==="ev"}" data-tab="ev">概要</button><button aria-pressed="${tab==="prog"}" data-tab="prog">プログラム</button><button aria-pressed="${tab==="map"}" data-tab="map">マップ</button></div>`}
 function renderSub(){
   const sub=$("sub");
   if(tab==="ev"){sub.hidden=false;sub.innerHTML=evHead()}
@@ -1757,14 +1784,22 @@ function openPerson(id,confirmDel){const p=people.find(q=>q.id===id);if(!p)retur
 
 /* register form */
 let draftPhoto="",photoChanged=false;
+// 書きかけの登録内容：閉じても、このタブを開いている間は残す
+const DKEY="nexy27-draft";
+const readDraft=()=>{try{return JSON.parse(sessionStorage.getItem(DKEY))}catch(e){return null}};
+const dropDraft=()=>{draftPhoto="";photoChanged=false;try{sessionStorage.removeItem(DKEY)}catch(e){}};
+const saveDraft=()=>{if(myProfile()||!$("regForm"))return;const g=i=>$(i).value;try{sessionStorage.setItem(DKEY,JSON.stringify({name:g("fName"),title:g("fTitle"),doing:g("fDoing"),want:g("fWant"),dream:g("fDream"),can:g("fCan"),ig:g("fIg"),x:g("fX"),tt:g("fTt"),grade:(document.querySelector('input[name="fGrade"]:checked')||{}).value||"",tags:[...document.querySelectorAll(".tagpick input:checked")].map(i=>i.value),photo:""}))}catch(e){}};
+function regBad(id,msg){document.querySelectorAll(".fld.bad").forEach(x=>x.classList.remove("bad"));document.querySelectorAll(".fbad").forEach(x=>x.remove());if(!id)return;
+  const el=$(id),f=el.closest(".fld,.consent"),n=document.createElement("p");n.className="fbad";n.setAttribute("role","alert");n.textContent=msg;f.classList.add("bad");f.classList.contains("consent")?f.after(n):f.append(n);
+  el.focus({preventScroll:true});f.scrollIntoView({block:"center",behavior:RM()?"auto":"smooth"})}
 function openRegister(confirmDel){
   if(apiOK===false){openSheet(`<h3>メンバー登録</h3><p class="d">${apiSetup?"メンバー登録はまだ受付前です。受付が始まったら、このページとSNSでお知らせします。":"いまサーバーにつながりません。電波の良いところで開き直してください。"}</p><div class="acts"><button class="btn s full" data-close="1">閉じる</button></div>`,"メンバー登録");return}
-  const p=myProfile()||{name:"",title:"",doing:"",want:"",can:"",dream:"",grade:"",tags:[],photo:""};
-  if(!confirmDel){draftPhoto="";photoChanged=false}
+  const p=myProfile()||readDraft()||{name:"",title:"",doing:"",want:"",can:"",dream:"",grade:"",tags:[],photo:""};
+  if(!confirmDel&&myProfile()){draftPhoto="";photoChanged=false}
   const curPh=draftPhoto||(!photoChanged&&photoURL(p));
   const prev=curPh?`<img class="av m" id="phPrev" src="${curPh}" alt="選んだ写真">`:`<span class="av m" id="phPrev" aria-hidden="true">${esc((p.name||"?").charAt(0)||"?")}</span>`;
-  openSheet(`<h3>${myProfile()?"カードを編集":"メンバー一覧に登録"}</h3><p class="note">メールアドレスは不要です。ここに書いた内容はメンバーと運営だけが見られます。</p>
-  ${myProfile()?"":`<div class="tip" style="margin-top:10px">登録すると、メンバー一覧とやりたいウォールに載り、当日は「カードを見せる」で自己紹介ができます。一度登録すれば、次からは開くだけで使えます。</div>
+  openSheet(`<h3>${myProfile()?"カードを編集":"メンバー一覧に登録"}</h3><p class="note">メールアドレスは不要です。ここに書いた内容はメンバーと運営だけが見られます。</p>${inAppNote()}
+  ${myProfile()?"":`<div class="tip" style="margin-top:10px">登録すると、メンバー一覧とやりたいウォールに載り、当日は「カードを見せる」で自己紹介ができます。一度登録すれば、次からは開くだけで使えます。<br><b>イベントの参加申込は、これとは別に必要です。</b></div>
   <button type="button" class="lnk" data-restore="1" style="width:100%;margin-top:8px">前に登録した人はこちら（引き継ぎコードで戻る）</button>`}
   <form id="regForm" novalidate>
     <div class="fld"><label for="phIn">顔写真<em>任意</em></label>
@@ -1790,7 +1825,7 @@ function openRegister(confirmDel){
       `<button type="button" class="btn d" data-delask="1">カードを削除する</button>`):""}
   </form>`,"メンバー登録");
   $("phIn").addEventListener("change",onPhoto);
-  $("regForm").addEventListener("submit",onSave);
+  $("regForm").addEventListener("submit",onSave);$("regForm").addEventListener("input",saveDraft);$("regForm").addEventListener("change",saveDraft);
   $("regForm").addEventListener("change",e=>{if(e.target.closest(".tagpick")){const on=[...document.querySelectorAll(".tagpick input:checked")];if(on.length>3){e.target.checked=false;$("fErr").textContent="テーマは3つまで選べます"}}});
 }
 function onPhoto(e){
@@ -1808,15 +1843,18 @@ async function onSave(e){
   e.preventDefault();const err=$("fErr");err.textContent="";
   const v={name:$("fName").value.trim(),title:$("fTitle").value.trim(),doing:$("fDoing").value.trim(),want:$("fWant").value.trim(),can:$("fCan").value.trim(),dream:$("fDream").value.trim(),grade:(document.querySelector('input[name="fGrade"]:checked')||{}).value||"",ig:cleanHandle($("fIg").value),x:cleanHandle($("fX").value),tt:cleanHandle($("fTt").value),
     tags:[...document.querySelectorAll(".tagpick input:checked")].map(i=>i.value).slice(0,3)};
-  if(!v.name||!v.title||!v.doing){err.textContent="名前・肩書・何をしているかを入力してください";return}
-  if(!v.grade){err.textContent="年齢（中学生・高校生・大学生・大人）を選んでください";return}
-  for(const [id,nm] of [["fIg","Instagram"],["fX","X"],["fTt","TikTok"]]){const raw=$(id).value.trim();if(raw&&!cleanHandle(raw)){err.textContent=nm+"のIDは英数字・ピリオド・アンダーバーで入力してください";return}}
-  if(!$("fOk").checked){err.textContent="公開への同意にチェックを入れてください";return}
+  regBad();
+  if(!v.name)return regBad("fName","名前を入れてください");
+  if(!v.grade)return regBad("gr0","年齢を選んでください");
+  if(!v.title)return regBad("fTitle","肩書を入れてください（例：高校2年）");
+  if(!v.doing)return regBad("fDoing","何をしているかを入れてください。1行でも大丈夫です");
+  for(const [id,nm] of [["fIg","Instagram"],["fX","X"],["fTt","TikTok"]]){const raw=$(id).value.trim();if(raw&&!cleanHandle(raw))return regBad(id,nm+"のIDは、英数字・ピリオド・アンダーバーだけで入れてください")}
+  if(!$("fOk").checked)return regBad("fOk","登録するには、ここにチェックを入れてください")
   const btn=$("fSave");btn.disabled=true;btn.textContent="保存中…";
   const isNew=!myProfile();
   if(myProfile())v.open=!!myProfile().open;
   const payload={profile:v,prefs:{plan:[...fav],talk:[...talk],met,seen:noticeSeen}};if(photoChanged)payload.photo=draftPhoto||"";
-  try{const r=await api("register",payload);setMe(r);photoChanged=false;await loadPeople();pcardLink();
+  try{const r=await api("register",payload);setMe(r);dropDraft();await loadPeople();pcardLink();
     closeSheet();tab="people";render();if(r.created){lsSet("nexy27-codewait","1");setTimeout(showShot,260)}else toast(isNew?"登録しました":"保存しました");}
   catch(x){btn.disabled=false;btn.textContent="もう一度保存する";err.textContent=x.message}
 }
@@ -1824,11 +1862,12 @@ async function onSave(e){
 /* ---------- events ---------- */
 document.addEventListener("click",async e=>{
   if(e.target.closest("a[href]"))return;
-  if(e.target.matches(".scrim")||e.target.closest("[data-close]")){if(!document.querySelector("#sheetRoot .shot"))closeSheet();return}
-  const t=e.target.closest("[data-staff-add],[data-staff-rm],[data-staff-rm-yes],[data-mapzoom],[data-restore],[data-showcode],[data-codeimg],[data-copycode],[data-admlogin],[data-admlogout],[data-a2hs],[data-notices],[data-adm-kind],[data-adm-check],[data-adm-back],[data-adm-send],[data-adm-ndel],[data-adm-ndel-yes],[data-adm-pdel],[data-adm-pdel-yes],[data-preview],[data-vfocus],[data-okswitch],[data-jump],[data-ai],[data-aiq],[data-tab],[data-pv],[data-theme-go],[data-pf],[data-kf],[data-show],[data-unshow],[data-mv],[data-now],[data-star],[data-star2],[data-open],[data-zone],[data-ptag],[data-talk],[data-talk2],[data-met],[data-metq],[data-person],[data-reg],[data-rmphoto],[data-delask],[data-delme],[data-modask],[data-moddel],[data-pclogin]");if(!t)return;
+  if(e.target.matches(".scrim")||e.target.closest("[data-close]")){if(document.querySelector("#sheetRoot .shot")||(e.target.matches(".scrim")&&$("regForm")))return;closeSheet();return}
+  const t=e.target.closest("[data-staff-add],[data-staff-rm],[data-staff-rm-yes],[data-mapzoom],[data-restore],[data-ev],[data-showcode],[data-codeimg],[data-copycode],[data-admlogin],[data-admlogout],[data-a2hs],[data-notices],[data-adm-kind],[data-adm-check],[data-adm-back],[data-adm-send],[data-adm-ndel],[data-adm-ndel-yes],[data-adm-pdel],[data-adm-pdel-yes],[data-preview],[data-vfocus],[data-okswitch],[data-jump],[data-ai],[data-aiq],[data-tab],[data-pv],[data-theme-go],[data-pf],[data-kf],[data-show],[data-unshow],[data-mv],[data-now],[data-star],[data-star2],[data-open],[data-zone],[data-ptag],[data-talk],[data-talk2],[data-met],[data-metq],[data-person],[data-reg],[data-rmphoto],[data-delask],[data-delme],[data-modask],[data-moddel],[data-pclogin]");if(!t)return;
   const d=t.dataset;
   if(d.pclogin){pcFromMy=true;closeSheet();tab="staff";render();window.scrollTo(0,0);return}
   if(d.restore){openRestore();return}
+  if(d.ev){openEvent(d.ev);return}
   if(d.showcode){showCode();return}
   if(d.codeimg){try{const u=codeImage();$("codeImgBox").innerHTML=`<img class="codeimg" src="${u}" alt="引き継ぎコードの画像"><p class="note" style="text-align:center;margin-top:6px">スマホは画像を長押しして「写真に保存」。パソコンは下のボタンで保存できます。</p><a class="btn s full codedl" download="NEXY_引き継ぎコード.png" href="${u}" style="margin-top:6px;width:100%">画像をダウンロード</a>`}catch(x){toast("画像にできませんでした。スクリーンショットしてください")}return}
   if(d.copycode){const c=myCode||"";try{await navigator.clipboard.writeText(c);toast("コードをコピーしました")}catch(x){const el=$("codeTxt");if(el){const r=document.createRange();r.selectNodeContents(el);const sl=getSelection();sl.removeAllRanges();sl.addRange(r)}toast("コードを長押ししてコピーしてください")}return}
@@ -1868,9 +1907,9 @@ document.addEventListener("click",async e=>{
   else if(d.ptag){ptag=d.ptag;document.querySelectorAll("#ptags .chip").forEach(c=>c.setAttribute("aria-pressed",c.dataset.ptag===ptag));renderMain()}
   else if(d.star){e.stopPropagation();popId=d.star;fav.has(d.star)?fav.delete(d.star):fav.add(d.star);savePrefs();renderMain()}
   else if(d.star2){fav.has(d.star2)?fav.delete(d.star2):fav.add(d.star2);savePrefs();renderMain();openSession(d.star2)}
-  else if(d.talk){e.stopPropagation();popId=d.talk;const had=talk.has(d.talk);had?talk.delete(d.talk):talk.add(d.talk);savePrefs();renderMain();if(!had)toast("話したい人に追加しました")}
-  else if(d.metq){const k=d.metq;if(met[k])delete met[k];else met[k]={d:todayJ(),w:isEventDay()?"NEXY SUMMIT 2027":"",n:""};savePrefs();const r=$("sqRes"),i=$("sq");if(r)r.innerHTML=sqHTML(i?i.value:"");return}
-  else if(d.met){if(met[d.met])delete met[d.met];else met[d.met]={d:todayJ(),w:isEventDay()?"NEXY SUMMIT 2027":"",n:""};savePrefs();renderMain();openPerson(d.met)}
+  else if(d.talk){e.stopPropagation();popId=d.talk;const had=talk.has(d.talk);had?talk.delete(d.talk):talk.add(d.talk);savePrefs();renderMain();if(!had)toast("追加しました。相手には通知されません")}
+  else if(d.metq){const k=d.metq;if(met[k])delete met[k];else met[k]={d:todayJ(),w:evNow(),n:""};savePrefs();const r=$("sqRes"),i=$("sq");if(r)r.innerHTML=sqHTML(i?i.value:"");return}
+  else if(d.met){if(met[d.met])delete met[d.met];else met[d.met]={d:todayJ(),w:evNow(),n:""};savePrefs();renderMain();openPerson(d.met)}
   else if(d.talk2){talk.has(d.talk2)?talk.delete(d.talk2):talk.add(d.talk2);savePrefs();renderMain();openPerson(d.talk2)}
   else if(d.open){openSession(d.open)}
   else if(d.mapzoom){mapZoom=!mapZoom;renderMain();centerZone()}
@@ -1879,7 +1918,7 @@ document.addEventListener("click",async e=>{
   else if(d.person){openPerson(d.person)}
   else if(d.rmphoto){draftPhoto="";photoChanged=true;const pv=$("phPrev");const sp=document.createElement("span");sp.className="av m";sp.id="phPrev";sp.textContent=($("fName").value||"?").charAt(0);pv.replaceWith(sp);t.remove()}
   else if(d.delask){openRegister(true)}
-  else if(d.delme){try{await api("delete_me",{});meP=null;uid=null;myCode=null;lsDel("nexy27-code");lsDel("nexy27-codewait");await loadPeople();closeSheet();render();toast("カードを削除しました")}catch(x){$("fErr").textContent=x.message}}
+  else if(d.delme){try{await api("delete_me",{});meP=null;uid=null;myCode=null;lsDel("nexy27-code");lsDel("nexy27-codewait");dropDraft();await loadPeople();closeSheet();render();toast("カードを削除しました")}catch(x){$("fErr").textContent=x.message}}
   else if(d.modask){openPerson(d.modask,true)}
   else if(d.moddel){try{await api("person_delete",{id:d.moddel});talk.delete(d.moddel);savePrefs();closeSheet();await loadPeople();toast("削除しました")}catch(x){toast(x.message)}}
 });
@@ -1890,7 +1929,7 @@ document.addEventListener("input",e=>{if(e.target.id==="sq"){const r=$("sqRes");
   else if(e.target.id==="aT")admTitle=e.target.value;else if(e.target.id==="aB")admBody=e.target.value;
   else if(e.target.id==="aQ"){admQ=e.target.value.trim();const pos=e.target.selectionStart;renderMain();const q=$("aQ");if(q){q.focus();try{q.setSelectionRange(pos,pos)}catch(x){}}}});
 document.addEventListener("keydown",e=>{
-  if(e.key==="Escape"){if(!document.querySelector("#sheetRoot .shot"))closeSheet();closeShow()}
+  if(e.key==="Escape"){if(!document.querySelector("#sheetRoot .shot")&&!$("regForm"))closeSheet();closeShow()}
   const d=e.target.dataset||{};
   if((e.key==="Enter"||e.key===" ")&&(d.open||d.zone||d.person)&&!e.target.matches("button")){e.preventDefault();e.target.dispatchEvent(new MouseEvent("click",{bubbles:true}))}
 });
@@ -2724,8 +2763,9 @@ function codeImage(){const c=document.createElement("canvas");c.width=1080;c.hei
 function openRestore(){
   openSheet(`<h3>引き継ぎコードで戻る</h3><p class="note">登録したときに表示された12文字のコードを入れてください。</p>
     <form id="rsForm" novalidate><div class="fld"><label for="rsIn">引き継ぎコード</label><input id="rsIn" type="text" autocapitalize="characters" autocomplete="off" spellcheck="false" placeholder="例：K7QF-2M9X-ZP4D" maxlength="20" style="font-size:18px;letter-spacing:.08em;width:100%;border:1px solid var(--line);background:var(--bg);border-radius:10px;padding:12px"></div>
-    <p class="err" id="rsErr" role="alert"></p><button class="btn o" type="submit" style="width:100%">戻る</button></form>`,"引き継ぎコード");
-  $("rsForm").addEventListener("submit",async e=>{e.preventDefault();$("rsErr").textContent="";try{const r=await api("restore",{code:$("rsIn").value});setMe(r);
+    <p class="err" id="rsErr" role="alert"></p><button class="btn o" type="submit" style="width:100%">戻る</button></form>
+    <details class="lost"><summary>コードが見つからないとき</summary><ol><li>スマホの写真アプリで「NEXY」や「引き継ぎ」と検索すると、スクショが見つかることがあります。</li><li>前に登録したスマホ・ブラウザが使えるなら、そこで開くと右上の「コード」から見られます。</li><li>運営メンバーは、「運営」タブにログインするとカードが戻ることがあります。</li><li>どうしても見つからないときは、新しく登録し直してください。古いカードを消したい人は、<a href="${IG_URL}" target="_blank" rel="noopener" style="text-decoration:underline">NEXYのInstagram</a>にDMで名前を送ってください。コードは送らないでください。</li></ol></details>`,"引き継ぎコード");
+  $("rsForm").addEventListener("submit",async e=>{e.preventDefault();$("rsErr").textContent="";try{const r=await api("restore",{code:$("rsIn").value});setMe(r);dropDraft();
     if(r.prefs){(r.prefs.plan||[]).forEach(i=>fav.add(i));(r.prefs.talk||[]).forEach(i=>talk.add(i));mergeMet(r.prefs.met)}await loadPeople();closeSheet();render();toast("おかえりなさい、"+r.me.name+"さん")}catch(x){$("rsErr").textContent=x.message}})}
 function afterStaffLogin(j){isAdmin=true;staffMe=j.staff||null;staffList=null;return loadPeople().then(()=>{closeSheet();tab="admin";render();window.scrollTo(0,0);toast("運営としてログインしました")})}
 function openAdminLogin(step){
@@ -2759,8 +2799,11 @@ function openAdminLogin(step){
     try{await api("login_start",{email:em});alEmail=em;openAdminLogin("code")}catch(x){if(x.status===429){alEmail=em;openAdminLogin("code");return}$("alErr").textContent=x.message;$("alGo").disabled=false;$("alGo").textContent="コードを送る"}})}
 const isIOS=/iP(hone|ad|od)/.test(navigator.userAgent);
 function openA2HS(){openSheet(`<h3>ホーム画面に追加</h3>${isIOS?`<ol class="steps2"><li>Safariでこのページを開く</li><li>画面下の共有ボタン（四角から矢印）を押す</li><li>「ホーム画面に追加」を押す</li></ol>`:`<ol class="steps2"><li>Chromeでこのページを開く</li><li>右上の「︙」を押す</li><li>「ホーム画面に追加」または「アプリをインストール」を押す</li></ol>`}
+  ${myCode?`<div class="tip">ホーム画面から開いて「登録」と出たときは、引き継ぎコードで戻れます。先にコードを保存しておいてください。<button class="btn o" data-showcode="1" style="width:100%;margin-top:8px">コードを見る</button></div>`:""}
   <div class="acts"><button class="btn s full" data-close="1">閉じる</button></div>`,"ホーム画面に追加")}
 window.addEventListener("beforeinstallprompt",e=>{e.preventDefault();window.__bip=e});
+function inAppNote(){const ua=navigator.userAgent,line=/ Line\//i.test(ua);if(myProfile()||(!line&&!/Instagram|FBAN|FBAV/i.test(ua)))return"";
+  return `<div class="entry"><b>先にブラウザで開き直してください</b><span>${line?"LINE":"Instagramなどのアプリ"}の中で登録すると、次に開いたとき登録が消えたように見えることがあります。</span>${line?`<a class="btn o" href="${location.origin+location.pathname}?openExternalBrowser=1">ブラウザで開き直す</a>`:"<span><b>右上のメニュー（…）→「ブラウザで開く」</b></span>"}</div>`}
 function inAppBanner(){const ua=navigator.userAgent;const line=/ Line\//i.test(ua),insta=/Instagram|FBAN|FBAV/i.test(ua);if(!line&&!insta)return;
   const b=document.createElement("div");b.className="inapp";
   b.innerHTML=line?`LINEの中で開いています。登録を保存するため、<a href="${location.origin+location.pathname}?openExternalBrowser=1">ブラウザで開き直す</a>`:`アプリの中で開いています。右上のメニューから「ブラウザで開く」を選ぶと、登録が保存されます。`;
