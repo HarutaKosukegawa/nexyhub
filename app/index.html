@@ -1349,7 +1349,7 @@ const YORU={kind:"yoru",name:"深夜の語る場",by:"学生団体NEXY",time:"16
 const EVENTS=[{...YORU,id:"yoru0117",date:"2027.1.17 SUN",day:"1月17日（日）",at:new Date("2027-01-17T16:30:00+09:00"),end:new Date("2027-01-17T19:30:00+09:00"),place:"麻布台ヒルズ",addr:"パーソルキャリア株式会社（麻布台ヒルズ 森JPタワー）",way:"日比谷線 神谷町駅 直結",map:"麻布台ヒルズ 森JPタワー",fee:"無料",c:"#FFC233"},
   {...YORU,id:"yoru0221",date:"2027.2.21 SUN",day:"2月21日（日）",at:new Date("2027-02-21T16:30:00+09:00"),end:new Date("2027-02-21T19:30:00+09:00"),place:"LODGE（永田町）",addr:"LODGE（東京ガーデンテラス紀尾井町 紀尾井タワー）",way:"永田町駅 直結",map:"東京ガーデンテラス紀尾井町 紀尾井タワー",fee:"1,000円（当日受付で、現金かPayPay）",sp:"NEXY設立1周年の特別回",c:"#F54600"},
   {...YORU,id:"yoru0313",date:"2027.3.13 SAT",day:"3月13日（土）",at:new Date("2027-03-13T16:30:00+09:00"),end:new Date("2027-03-13T19:30:00+09:00"),place:"DIGITAL BASE（市ケ谷）",addr:"DIGITAL BASE（東急番町ビル）",way:"市ケ谷駅・麹町駅。入館方法は、参加が決まった方に案内します",map:"東急番町ビル",fee:"無料",c:"#40BCB8"},
-  {id:"summit27",tab:"ev",name:"NEXY SUMMIT 2027",date:"2027.3.26 FRI",at:EVENT,end:new Date("2027-03-26T17:00:00+09:00"),place:"大田区産業プラザPiO",by:"学生団体NEXY",entry:"",c:"#40BCB8"}];
+  {id:"summit27",tab:"ev",name:"NEXY SUMMIT 2027",date:"2027.3.26 FRI",at:EVENT,end:new Date("2027-03-26T17:00:00+09:00"),place:"大田区産業プラザPiO",by:"学生団体NEXY",entry:"/entry",c:"#40BCB8"}];
 const evDay=e=>new Date(+e.at+9*3600e3).toISOString().slice(0,10);
 const evLeft=e=>Math.round((Date.parse(evDay(e))-Date.parse(todayJ()))/864e5);
 // 会場のQRを読んだ日だけ、「話した」の記録にイベント名が付く
@@ -1425,7 +1425,7 @@ async function linkTicket(){const k=myTicket();if(!k||!myProfile())return;try{aw
 /* SUMMITの受付が始まったら、申込ボタンに切り替える（開け閉めは代表が /entry/desk の設定で行う） */
 async function entryState(){try{const r=await fetch("/api/entry?a=state&lite=1"),j=r.ok&&await r.json(),e=EVENTS.find(x=>x.id==="summit27"),n=j&&j.open?"/entry":"";if(!j||e.entry===n)return;e.entry=n;if(tab==="home"||EVTABS.includes(tab)){const y=scrollY;renderMain();scrollTo(0,y)}}catch(x){}}
 function entryHTML(e){return e.id==="summit27"&&myTicket()?`<div class="entry"><b>参加申込は完了しています</b><span>当日は、受付で入場券のQRを見せてください。</span><a class="btn o" href="/entry">入場券を見る</a></div>`:e.entry?`<div class="entry"><b>参加には申込が必要です</b><span>アプリに登録しただけでは、申込になりません。</span><a class="btn o" href="${esc(e.entry)}" target="_blank" rel="noopener">参加を申し込む</a></div>`
-  :`<div class="entry"><b>${e.id==="summit27"?"参加申込は2027年1月に始まる予定です":"参加申込は近日受付開始です"}</b><span>アプリに登録しただけでは、申込になりません。始まったらInstagramでお知らせします。</span><a class="btn o" href="${IG_URL}" target="_blank" rel="noopener">NEXYのInstagramを見る</a></div>`}
+  :`<div class="entry"><b>${e.id==="summit27"?"参加申込は、いま受け付けていません":"参加申込は近日受付開始です"}</b><span>アプリに登録しただけでは、申込になりません。始まったらInstagramでお知らせします。</span><a class="btn o" href="${IG_URL}" target="_blank" rel="noopener">NEXYのInstagramを見る</a></div>`}
 
 /* ---------- program parts ---------- */
 function cardHTML(x,clash){const v=VEN[x.v];

@@ -6366,6 +6366,28 @@
     <p>NEXYは、孫正義育英財団3期生・5期生の代表・コアメンバーが運営する学生団体です。「やりたい」を否定せず、挑戦したい高校生・大学生一人ひとりが本気で語り合えるコミュニティを、全国 (東京・徳島・富山) で展開しています。</p>
   </div>
 
+  <!-- NEXY SUMMIT 2027 の申込（受付の状態を見て、下のスクリプトが切り替える） -->
+  <aside class="s27" id="s27" aria-label="NEXY SUMMIT 2027 参加申込">
+    <img src="/img/summit2027/logo_2027.png" alt="NEXY SUMMIT 2027" width="1200" height="565">
+    <p><b id="s27t">参加申込を受け付けています</b><span>2027年3月26日（金）大田区産業プラザPiO<i>／中学生・高校生・大学生対象</i>／参加無料</span></p>
+    <div><a class="s27a" id="s27a" href="/entry">参加を申し込む（無料）</a><a class="s27b" href="/summit.html">イベントの詳細</a></div>
+  </aside>
+  <style>
+  .s27{background:#02102B;color:#fff;display:flex;align-items:center;justify-content:center;gap:16px 28px;padding:18px 24px}
+  .s27 img{width:118px;height:auto;background:#fff;border-radius:8px;padding:6px 10px;box-sizing:content-box;flex:none}
+  .s27 p{margin:0;line-height:1.6}.s27 b{display:block;font-size:20px;font-weight:900}.s27 p span{font-size:13px}
+  .s27 div{display:flex;gap:10px;flex:none}.s27 a{display:flex;align-items:center;justify-content:center;min-height:50px;padding:8px 22px;border-radius:4px;font-weight:900;font-size:15px;text-decoration:none;color:#fff}
+  .s27 i{font-style:normal}.s27 .s27a{background:#D93E00}.s27 .s27b{border:2px solid #fff}
+  @media(max-width:960px){.s27{flex-wrap:wrap}}
+  @media(max-width:640px){.s27 i{display:none}.s27{display:grid;grid-template-columns:auto 1fr;gap:12px 14px;padding:16px}.s27 img{width:78px;padding:5px 7px}.s27 b{font-size:16px}.s27 p span{font-size:12px;display:block;line-height:1.5}.s27 div{grid-column:1/-1}.s27 a{flex:1 1 auto;padding:6px 10px;font-size:14px;min-height:46px;white-space:nowrap}}
+  @media(max-width:350px){.s27{padding:14px 10px}.s27 div{gap:6px}.s27 a{font-size:12.5px;padding:6px}.s27 b{font-size:14px}}
+  </style>
+  <script>
+  (function(){var t=document.getElementById("s27t"),a=document.getElementById("s27a");
+    try{if((JSON.parse(localStorage.getItem("nexy27-ticket"))||[]).some(function(x){return x&&x.t&&x.v&&x.v.status==="ok"})){t.textContent="お申し込みは完了しています";a.textContent="入場券を見る";return}}catch(e){}
+    fetch("/api/entry?a=state&lite=1").then(function(r){return r.ok?r.json():null}).then(function(j){if(!j||j.open)return;t.textContent=j.closed?"申込の受付は終了しました":"申込の受付を一時停止しています";a.remove()}).catch(function(){})})();
+  </script>
+
   <!-- Hero フォトスライドショー (2秒ごとに切替) -->
   <div class="hero-video-wrap">
     <div class="hero-video">
