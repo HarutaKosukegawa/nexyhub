@@ -238,6 +238,7 @@ button.sp-logo:focus, button.sp-logo:focus-visible { outline: none; }
 .sp-more { position: absolute; right: 8px; bottom: 6px; font-size: 11px; font-weight: 700; color: var(--teal-deep); }
 .sdm .pm-vis { background: #fff; display: grid; place-items: center; padding: 24px; min-height: 200px; }
 .sdm .pm-vis img { position: static; width: auto; height: auto; max-width: 100%; max-height: 120px; object-fit: contain; }
+.sdm .pm-vis img[src*="booth_"] { max-height: 190px; }
 .sdm-desc { line-height: 1.9; margin-top: 10px; }
 .sp-tier.t-partner .sp-tier-h span { color: #fff; }
 .t-partner .sp-logos { grid-template-columns: minmax(0, 360px); }
@@ -955,6 +956,15 @@ body.pm-lock { overflow: hidden; }
 .pg-h span { font-size: 12px; font-weight: 900; letter-spacing: .2em; background: var(--orange); color: #fff; padding: 3px 10px; }
 .pg-h b { font-size: 24px; font-weight: 900; }
 .pg-h em { font-style: normal; font-size: 13px; font-weight: 700; opacity: .85; }
+#exhibitors { margin-top: 32px; scroll-margin-top: calc(var(--nav-h) + 16px); }
+.ex-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+.ex-card { display: flex; align-items: center; gap: 14px; text-align: left; font: inherit; cursor: pointer; background: #fff; border: 0; border-left: 5px solid var(--orange); padding: 12px 14px; transition: transform .2s, box-shadow .2s; }
+.ex-card:hover { transform: translateX(4px); box-shadow: 0 10px 22px rgba(2,16,43,.18); }
+.ex-card img { width: 84px; height: 84px; object-fit: contain; flex: none; }
+.ex-card b { display: block; font-size: 15px; font-weight: 900; color: var(--navy); line-height: 1.45; }
+.ex-card small { display: block; margin-top: 4px; font-size: 12px; font-weight: 700; color: var(--teal-deep); }
+@media (max-width: 900px) { .ex-grid { grid-template-columns: repeat(2, 1fr); } }
+@media (max-width: 640px) { .ex-grid { grid-template-columns: 1fr; } }
 #open-area { margin-top: 40px; scroll-margin-top: calc(var(--nav-h) + 16px); }
 .stg-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; }
 .stg-grid .prog .vis { aspect-ratio: 16 / 10; flex: none; min-height: 0; }
@@ -1357,6 +1367,11 @@ window.SUMMIT = {
     ], note: "※学生団体NEXYは留学促進キャンペーン「トビタテ！留学JAPAN」の趣旨に賛同しています" }
     // list の例：{ name: "株式会社〇〇", logo: "img/summit2027/sponsor_xxx.png", url: "https://..." }
   ],
+  // ブース出展者：常設エリアの下に表示する。決まりしだい list に1件ずつ足す。押すと desc が出る
+  exhibitors: { name: "ブース出展", list: [
+    { name: "日本模擬ASEAN会議（JMAM）", logo: "img/summit2027/booth_jmam.webp",
+      desc: "日本模擬ASEAN会議（JMAM）は、日本人学生と留学生が協働し、ASEAN地域外交と日本の関わり方に焦点を当てた模擬ASEAN+1会議を企画・運営する学生団体です。2027年9月に第2回大会を開催予定です。" }
+  ] },
   // タイムテーブル（2026サイトと同じ表形式）
   // cols：表の列。rows：時間帯ごとの行。cells の v は列ID、v:"all" は全列共通。
   // rows:2 は下の行まで続くセル（例：90分のワークショップ）。tbd:true は内容未定。
@@ -1594,6 +1609,10 @@ window.SUMMIT = {
         <figcaption>配置はイメージです</figcaption>
       </figure>
       <div class="oa-list" id="oaList"></div>
+    </div>
+    <div id="exhibitors">
+      <div class="pg-h"><span class="num-font">BOOTH</span><b>ブース出展者</b><em>決まりしだい追加します</em></div>
+      <div class="ex-grid" id="exGrid"></div>
     </div>
   </div>
 </section>
@@ -1916,19 +1935,25 @@ window.SUMMIT = {
     tiersHtml += '<div class="sp-tier t-' + t.id + (t.list.length ? '' : ' is-vacant') + '"><div class="sp-tier-h"><span>' + esc(t.en) + '</span><b>' + esc(t.name) + '</b></div><div class="sp-logos">' + logos + '</div>' + (t.note ? '<p class="sp-tier-note">' + esc(t.note) + '</p>' : '') + '</div>';
   });
   document.getElementById('sponsorTiers').innerHTML = tiersHtml;
-  // 協賛・後援の詳細モーダル（desc がある団体はロゴを押すと説明が出る）
+  // ブース出展者
+  document.getElementById('exGrid').innerHTML = S.exhibitors.list.map(function (x, i) {
+    return '<button type="button" class="ex-card" data-sd="ex:' + i + '">' + (x.logo ? '<img src="' + esc(x.logo) + '" alt="" loading="lazy">' : '') + '<span><b>' + esc(x.name) + '</b><small>詳細を見る</small></span></button>';
+  }).join('');
+  if (!S.exhibitors.list.length) document.getElementById('exhibitors').hidden = true;
+  // 協賛・後援・ブース出展者の詳細モーダル（desc がある団体はロゴを押すと説明が出る）
   (function () {
     var m = document.getElementById('sdm'), last = null;
     function close() { m.classList.remove('open'); m.setAttribute('aria-hidden', 'true'); document.body.classList.remove('pm-lock'); if (last) last.focus(); }
-    document.getElementById('sponsorTiers').addEventListener('click', function (e) {
+    function openSd(e) {
       var b = e.target.closest('[data-sd]'); if (!b) return;
-      var k = b.getAttribute('data-sd').split(':'), t = S.sponsors[+k[0]], x = t.list[+k[1]]; last = b;
+      var k = b.getAttribute('data-sd').split(':'), t = k[0] === 'ex' ? S.exhibitors : S.sponsors[+k[0]], x = t.list[+k[1]]; last = b;
       document.getElementById('sdmVis').innerHTML = x.logo ? '<img src="' + esc(x.logo) + '" alt="' + esc(x.name) + '">' : '';
       document.getElementById('sdmTags').innerHTML = '<span>' + esc(t.name) + '</span>';
       document.getElementById('sdmTitle').textContent = x.name;
       document.getElementById('sdmDesc').textContent = x.desc;
       m.classList.add('open'); m.setAttribute('aria-hidden', 'false'); document.body.classList.add('pm-lock'); m.querySelector('.pm-close').focus();
-    });
+    }
+    ['sponsorTiers', 'exGrid'].forEach(function (id) { document.getElementById(id).addEventListener('click', openSd); });
     m.addEventListener('click', function (e) { if (e.target === m || e.target.closest('.pm-close')) close(); });
     document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && m.classList.contains('open')) close(); });
   })();
