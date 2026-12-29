@@ -4,6 +4,8 @@
 <meta name="robots" content="noindex"><meta name="referrer" content="same-origin">
 <title>参加申込｜NEXY SUMMIT 2027</title>
 <meta name="description" content="2027年3月26日（金）大田区産業プラザPiOで開催するNEXY SUMMIT 2027の参加申込ページです。参加費は無料です。">
+<meta property="og:type" content="website"><meta property="og:url" content="https://www.nexyhub.jp/entry"><meta property="og:title" content="参加申込｜NEXY SUMMIT 2027">
+<meta property="og:description" content="2027年3月26日（金）大田区産業プラザPiO。中学生・高校生・大学生対象、参加無料です。"><meta property="og:image" content="https://www.nexyhub.jp/img/summit/summit_ogp.jpg"><meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#02102B">
 <link rel="icon" href="/app/icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -76,7 +78,7 @@ details li{margin-bottom:6px}details ul{padding-left:1.2em;margin:0}
 .tabs{display:flex;gap:8px;overflow-x:auto;margin-bottom:10px;padding:3px}
 .tabs button{flex:none;min-height:44px;border-radius:22px;border:2px solid var(--navy);background:#fff;font-weight:700;padding:4px 16px;max-width:60vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .tabs button[aria-pressed=true]{background:var(--teal);border-color:var(--teal)}
-.note{font-size:14px;margin:0 0 12px}.center{text-align:center}
+.note{font-size:14px;margin:0 0 12px}.nt{background:#FFF3D6;border-radius:12px;padding:8px 12px;font-weight:700;white-space:pre-line}.tryb{background:#FFC233;border-radius:12px;padding:8px 12px;margin:0 0 10px;font-size:14px;font-weight:700;text-align:center;position:relative}.center{text-align:center}
 #shot img{width:100%;border-radius:14px;border:2px solid var(--line)}
 
 /* ---- 落ち着いた見た目：色は紺と青緑、ボタンだけオレンジ。ペンキは1画面目の上だけ ---- */
@@ -118,10 +120,9 @@ body{background:#EEF5F7;min-height:100vh;min-height:100dvh}
 <noscript><p style="padding:20px">この申込ページは、JavaScriptを有効にすると使えます。使えない場合は info@nexyhub.jp までご連絡ください。</p></noscript>
 <script src="/assets/vendor/qrcode.js"></script>
 <script>
+let C={},TRY=new URLSearchParams(location.search).has("try"); /* C＝画面の言葉（api/_entry-text.js と、代表が設定で変えた分）。TRY＝代表が保存せずに試す画面 */
 const $=i=>document.getElementById(i),main=$("main"),esc=s=>String(s??"").replace(/[&<>"']/g,c=>"&#"+c.charCodeAt(0)+";");
 const GRADES=["小学生","中学1年","中学2年","中学3年","高校1年","高校2年","高校3年","専門学校・高専","大学1年","大学2年","大学3年","大学4年以上","大学院","社会人","保護者","教員","その他"];
-const HOWS=["友人・家族","NEXYの運営メンバー","登壇者・出展企業","学校","NEXYの過去のイベント","Instagram","X・TikTok","Web検索","その他"];
-const WHYS=["同世代の挑戦している人と出会う","大人・経営者と話す","やりたいことを見つける","仲間を探す・活動を広げる","興味のあるテーマを学ぶ","楽しそうだから","付き添い・見学"];
 const PREFS="東京都,神奈川県,埼玉県,千葉県,北海道,青森県,岩手県,宮城県,秋田県,山形県,福島県,茨城県,栃木県,群馬県,新潟県,富山県,石川県,福井県,山梨県,長野県,岐阜県,静岡県,愛知県,三重県,滋賀県,京都府,大阪府,兵庫県,奈良県,和歌山県,鳥取県,島根県,岡山県,広島県,山口県,徳島県,香川県,愛媛県,高知県,福岡県,佐賀県,長崎県,熊本県,大分県,宮崎県,鹿児島県,沖縄県,海外".split(",");
 const U16=["小学生","中学1年","中学2年","中学3年"],NOSCHOOL=["社会人","保護者","その他"];
 /* 入場券はこの端末に控える（tは券の合言葉。画面には出さない） */
@@ -132,54 +133,35 @@ const setTks=a=>{mem=a;try{localStorage.setItem(TK,JSON.stringify(a))}catch(e){}
 const api=async(a,b)=>{let r;try{r=await fetch("/api/entry?a="+a,b?{method:"POST",credentials:"same-origin",headers:{"content-type":"application/json"},body:JSON.stringify(b)}:{credentials:"same-origin"})}catch(e){throw Object.assign(new Error("通信できませんでした。電波の良いところで、もう一度お試しください"),{status:0})}
   const j=await r.json().catch(()=>({}));if(!r.ok)throw Object.assign(new Error(j.error||"うまく処理できませんでした。もう一度お試しください"),{status:r.status,field:j.field});return j};
 const newRid=()=>[...crypto.getRandomValues(new Uint8Array(12))].map(x=>x.toString(16).padStart(2,"0")).join("");let rid=newRid();
-let ref=new URLSearchParams(location.search).get("r")||"",by="",v={},step=1,busy=false;
+let ST={};let ref=new URLSearchParams(location.search).get("r")||"",by="",v={},step=1,busy=false;
 let first=true;const top0=(t,intro)=>{document.body.classList.toggle("intro",!!intro);$("ttl").textContent=t;window.scrollTo(0,0);if(first&&intro){first=false;return}first=false;const h=main.querySelector("h2");if(h){h.tabIndex=-1;h.focus({preventScroll:true})}};
 
 /* ---- 申込の3画面 ---- */
 const sel=(id,label,list,ph)=>`<div class="f"><label for="${id}">${label}</label><select id="${id}"><option value="">${ph}</option>${list.map(x=>`<option ${v[id]===x?"selected":""}>${x}</option>`).join("")}</select></div>`;
-const rad=(id,label,list,one,hp)=>`<fieldset class="f" id="${id}"><legend>${label}</legend><div class="opts ${one?"tiles "+id:""}">${list.map(([k,t],i)=>`<label class="opt"><input type="radio" name="${id}" value="${esc(k)}" ${String(v[id])===k?"checked":""}>${one?tile(id,i):""}<span>${t}</span></label>`).join("")}</div>${hp?`<p class="hp">${hp}</p>`:""}</fieldset>`;
+const rad=(id,label,list,one,hp)=>`<fieldset class="f" id="${id}"><legend>${label}</legend><div class="opts ${one?"tiles "+id:""}">${list.map(([k,t])=>`<label class="opt"><input type="radio" name="${id}" value="${esc(k)}" ${String(v[id])===k?"checked":""}>${one?tile(t):""}<span>${esc(t)}</span></label>`).join("")}</div>${hp?`<p class="hp">${hp}</p>`:""}</fieldset>`;
 const I={友:'<circle cx="9" cy="8" r="3.5"/><circle cx="17" cy="9.5" r="2.5"/><path d="M3 20c0-8 12-8 12 0M16 14c4-.5 5 2.5 5 5"/>',旗:'<path d="M6 21V4M6 5c5-3 7 3 13 0v9c-6 3-8-3-13 0"/>',話:'<path d="M4 5h16v11h-8l-5 4v-4H4zM8 9h8M8 12h5"/>',校:'<path d="M2 9l10-5 10 5-10 5zM6 11v5c3 3 9 3 12 0v-5"/>',戻:'<circle cx="12" cy="12" r="8.5"/><path d="M12 7v5l4 2"/>',写:'<rect x="4" y="4" width="16" height="16" rx="5"/><circle cx="12" cy="12" r="3.5"/><path d="M16.5 7.5h.01"/>',音:'<path d="M9 18V5c2 4 5 5 9 5M9 18a3 3 0 1 1-3-3c2 0 3 1 3 3"/>',探:'<circle cx="10.5" cy="10.5" r="6"/><path d="M15 15l5.5 5.5"/>',他:'<path d="M5 12h.01M12 12h.01M19 12h.01"/>',炎:'<path d="M12 3c1 5 6 6 6 11a6 6 0 0 1-12 0c0-3 2-4 2-6 2 1 3 2 3 3 1-2 2-4 1-8z"/>',星:'<path d="M12 3l2.7 5.8 6.3.8-4.6 4.3 1.2 6.2L12 17l-5.6 3.1 1.2-6.2L3 9.6l6.3-.8z"/>',輪:'<circle cx="12" cy="6" r="3"/><circle cx="6" cy="17" r="3"/><circle cx="18" cy="17" r="3"/><path d="M10.5 9L7.5 14M13.5 9l3 5M9 17h6"/>',本:'<path d="M12 6c-3-2-6-2-9-1v13c3-1 6-1 9 1 3-2 6-2 9-1V5c-3-1-6-1-9 1zM12 6v13"/>',笑:'<circle cx="12" cy="12" r="9"/><path d="M8 14c2 3.5 6 3.5 8 0M9 9h.01M15 9h.01"/>',見:'<path d="M2 12c5-8 15-8 20 0-5 8-15 8-20 0z"/><circle cx="12" cy="12" r="3"/>'};
-const ICON={how:[..."友旗話校戻写音探他"],why:[..."炎話星輪本笑見"]};
-const tile=(id,i)=>`<svg viewBox="0 0 24 24" aria-hidden="true">${I[ICON[id][i]]}</svg>`;
+const ICON={"同世代の挑戦している人と出会う":"炎","大人・経営者と話す":"話","やりたいことを見つける":"星","仲間を探す・活動を広げる":"輪","興味のあるテーマを学ぶ":"本","楽しそうだから":"笑","付き添い・見学":"見","友人・家族":"友","NEXYの運営メンバー":"旗","登壇者・出展企業":"話","学校":"校","NEXYの過去のイベント":"戻","Instagram":"写","X・TikTok":"音","Web検索":"探","その他":"他"}; /* 代表が足した選択肢は、共通の印になる */
+const tile=t=>`<svg viewBox="0 0 24 24" aria-hidden="true">${I[ICON[t]]||'<circle cx="12" cy="12" r="8"/><path d="M8.5 12l2.5 2.5 4.5-5"/>'}</svg>`;
+const rich=x=>esc(x).replace(/\*\*(.+?)\*\*/g,"<b>$1</b>").replace("公式サイト",'<a href="/summit.html" target="_blank" rel="noopener">公式サイト</a>');
+const lines=(t,a)=>`<details><summary>${t}</summary><ul>${a.map(x=>`<li>${rich(x)}</li>`).join("")}</ul></details>`;
+const extra=x=>x.opts.length?`<div class="f"><label for="x_${x.id}">${esc(x.q)}<em>任意</em></label><select id="x_${x.id}" data-x="${x.id}"><option value="">選択</option>${x.opts.map(o=>`<option ${(v.x||{})[x.id]===o?"selected":""}>${esc(o)}</option>`).join("")}</select></div>`:`<div class="f"><label for="x_${x.id}">${esc(x.q)}<em>任意</em></label><input id="x_${x.id}" data-x="${x.id}" autocomplete="off" maxlength="100" value="${esc((v.x||{})[x.id])}"></div>`;
 const head=()=>`<ol class="steps">${["参加者情報","参加目的","確認・同意"].map((t,i)=>`<li class="${i<step-1?"done":""}" ${i===step-1?'aria-current="step"':""}><b class="num">${i+1}</b><span>${t}</span></li>`).join("")}</ol>`;
 function form(){
   const p=by?`<p class="note"><b>友だちの申込です。</b>友だち本人の情報を入れてください。協賛企業に情報を共有することも伝えて、本人の了解をもらってから申し込んでください。</p>`:"";
-  main.innerHTML=`<form class="card" id="fm" novalidate>${head()}${p}`+(step===1?`<h2 class="vh">参加者情報</h2>
+  main.innerHTML=`${TRY?`<p class="tryb">試しの画面です。ここでの申込は保存されません</p>`:""}<form class="card" id="fm" novalidate>${head()}${step===1&&C.note?`<p class="note nt">${esc(C.note)}</p>`:""}${p}`+(step===1?`<h2 class="vh">参加者情報</h2>
   <div class="two"><div class="f"><label for="name">名前<em>本名</em></label><input id="name" autocomplete="${by?"off":"name"}" maxlength="40" value="${esc(v.name)}" placeholder="山田 花子"></div>
   <div class="f"><label for="kana">ふりがな</label><input id="kana" autocomplete="off" maxlength="60" value="${esc(v.kana)}" placeholder="やまだ はなこ"></div>
   ${sel("grade","学年・区分",GRADES,"選択")}${sel("pref","都道府県",PREFS,"選択")}</div>
   <div class="f" id="schoolF"><label for="school">学校名<em>任意</em></label><input id="school" autocomplete="off" maxlength="60" value="${esc(v.school)}"></div>
   <div class="f"><label for="email">メールアドレス<em>お持ちでない方は空欄</em></label><input id="email" type="email" inputmode="email" autocomplete="${by?"off":"email"}" autocapitalize="none" maxlength="254" value="${esc(v.email)}"><p class="hp">入場券と開催前のお知らせを送ります</p></div>
   <button class="btn o">次へ</button>`:step===2?`<h2 class="vh">参加目的</h2>
-  ${rad("how","知ったきっかけ<em>1つ選択</em>",HOWS.map(x=>[x,x]),1)}${rad("why","一番の目的<em>1つ選択</em>",WHYS.map(x=>[x,x]),1)}
-  ${by?"":`<div class="f"><label for="goal">SUMMITを通して、なりたい自分<em>任意</em></label><input id="goal" autocomplete="off" maxlength="60" value="${esc(v.goal)}" placeholder="例：やりたいことを人に話せる自分"></div>`}
+  ${rad("how",esc(C.howQ)+"<em>1つ選択</em>",C.hows.map(x=>[x,x]),1)}${rad("why",esc(C.whyQ)+"<em>1つ選択</em>",C.whys.map(x=>[x,x]),1)}
+  ${by||!C.goalOn?"":`<div class="f"><label for="goal">${esc(C.goalQ)}<em>任意</em></label><input id="goal" autocomplete="off" maxlength="60" value="${esc(v.goal)}" placeholder="${esc(C.goalEx)}"></div>`}${C.extras.map(extra).join("")}
   <div class="nav2"><button type="button" class="btn s" id="bk">戻る</button><button class="btn o">次へ</button></div>`:`<h2 class="vh">確認・同意</h2>
   ${rad("photo","会場の写真・動画への写り込み",[["true","写ってもよい"],["false","写りたくない"]],0,"公式サイトやSNSで使います。写りたくない方には、当日目印をお渡しします")}
   ${v.grade==="高校1年"?rad("u16","いま15歳ですか",[["true","はい（15歳）"],["false","いいえ（16歳以上）"]]):""}
   <div class="f" id="guard" hidden><label class="chk"><input type="checkbox" id="guardC" ${v.guard?"checked":""}><span>保護者と一緒に、申込の内容・協賛企業への情報の共有・当日の注意事項を確認し、保護者が同意しました</span></label></div>
-  <details><summary>個人情報の扱い（協賛企業への共有など）</summary><ul>
-  <li><b>申し込んだ方全員の名前・学校名・学年・メールアドレスを、NEXY SUMMIT 2027の協賛企業に共有します。</b>協賛企業は、イベント・採用・サービスなどの案内に使います。協賛企業の名前は<a href="/summit.html" target="_blank" rel="noopener">公式サイト</a>に掲載します</li>
-  <li>15歳以下の方の情報は、保護者の同意をもらったうえで共有します</li>
-  <li>申込の情報は、学生団体NEXYが管理します</li>
-  <li>使いみちは、受付、入場・退場の記録、開催前後の連絡、当日の安全管理、来場者の傾向の集計です</li>
-  <li>「なりたい自分」の答えは、名前を出さずに、来場者の紹介や協賛企業への報告に使います</li>
-  <li>共有をやめてほしいときは、info@nexyhub.jp にご連絡ください。ご連絡のあとは共有しません</li>
-  <li>けがや急病などの緊急時は、必要な情報を保護者・医療機関・警察・消防に伝えることがあります</li>
-  <li>データの保管とメールの送信には、外部のサービス（Vercel・Resend、いずれも米国の会社）を使います</li>
-  <li>確認・訂正・削除のご希望は info@nexyhub.jp で受け付けます</li></ul></details>
-  <details><summary>当日の注意事項</summary><ul>
-  <li>車いすの利用や食物アレルギーなど、当日に配慮が必要な方は、事前に info@nexyhub.jp にご連絡ください</li>
-  <li>会場では、主催者と報道機関などが写真・動画を撮影します。写りたくない方は、上の質問で選び、当日は目印を付けてください。混雑した場所では、小さく写り込むことがあります</li>
-  <li>体調が悪いときは、参加を控えてください。当日に具合が悪くなったときやけがをしたときは、すぐに近くの運営に伝えてください。応急の対応をし、必要なときは救急車を呼び、保護者に連絡します</li>
-  <li>食べ物の提供があるときは、アレルギーの原因になるものが入っていないかを、ご自身でも確認してください</li>
-  <li>貴重品と持ち物は、ご自身で管理してください。紛失や盗難は、主催者に故意または過失がある場合を除き、補償できません</li>
-  <li>連絡先の交換や、会場の外で会うことは、ご自身の判断で行ってください。未成年の方は、保護者に相談してください。困ったことがあれば、運営に伝えてください</li>
-  <li>許可のない勧誘・販売・宗教や政治の活動、本人の了解がない撮影とSNSへの投稿、暴力・嫌がらせ・つきまといを禁止します。会場内での飲酒と、決められた場所以外での喫煙も禁止します</li>
-  <li>運営の案内に従っていただけないときや、ほかの方の迷惑になるときは、退場をお願いすることがあります</li>
-  <li>未成年の方は、参加することと帰りの時間を、保護者に伝えてから来てください。会場への行き帰りは、ご自身で安全に気をつけてください</li>
-  <li>天候・災害・感染症などのやむを得ない理由で、内容の変更や中止をすることがあります。その場合の交通費や宿泊費は、補償できません</li>
-  <li>会場の設備や展示を壊したときは、修理の費用を負担していただくことがあります</li>
-  <li>これらは、主催者の故意または過失による損害について、主催者の責任をなくすものではありません</li></ul></details>
+  ${lines("個人情報の扱い（協賛企業への共有など）",C.priv)}${lines("当日の注意事項",C.rules)}
   <div class="f" id="agree"><label class="chk"><input type="checkbox" id="agreeC" ${v.agree?"checked":""}><span>個人情報の扱いと当日の注意事項を確認し、同意します</span></label></div>
   <div class="hp0" aria-hidden="true"><label>ここには何も入れないでください<input id="web" tabindex="-1" autocomplete="off"></label></div>
   <p class="bad" id="err" role="alert"></p><div class="nav2"><button type="button" class="btn s" id="bk">戻る</button><button class="btn o" id="go">申し込む</button></div>`)+`</form>${step===1&&tks().length?`<p class="center"><button class="lnk" id="mine">申込済みの入場券を見る</button></p>`:""}`;
@@ -190,6 +172,7 @@ const isU16=()=>U16.includes(v.grade)||(v.grade==="高校1年"&&(document.queryS
 function grab(){
   for(const k of ["name","kana","grade","school","pref","email","goal"])if($(k))v[k]=$(k).value.trim();
   for(const k of ["how","why","photo","u16"])if($(k)){const c=document.querySelector(`[name=${k}]:checked`);if(c)v[k]=k==="photo"||k==="u16"?c.value==="true":c.value}
+  main.querySelectorAll("[data-x]").forEach(e=>{(v.x=v.x||{})[e.dataset.x]=e.value.trim()});
   if($("agreeC")){v.agree=$("agreeC").checked;v.guard=isU16()&&$("guardC").checked}
   if(NOSCHOOL.includes(v.grade))v.school="";
 }
@@ -212,8 +195,9 @@ async function next(){
   if(isU16()&&!v.guard)return bad("guard","保護者と一緒に確認してから、チェックを入れてください");
   if(!v.agree)return bad("agree","確認して、チェックを入れてください");
   busy=true;$("go").disabled=true;$("go").textContent="送信しています";$("err").textContent="";
-  try{const send={...v,rid,ref,by,web:$("web").value};let r;for(let n=0;;n++)try{r=await api("apply",send);break}catch(x){if(n>=2||(x.status&&x.status<500))throw x;$("go").textContent="混み合っています。そのままお待ちください";await new Promise(f=>setTimeout(f,3000+Math.random()*4000))}
+  try{const send={...v,cv:C.v,rid,ref,by,...(TRY?{try:1}:{}),web:$("web").value};let r;for(let n=0;;n++)try{r=await api("apply",send);break}catch(x){if(n>=2||(x.status&&x.status<500))throw x;$("go").textContent="混み合っています。そのままお待ちください";await new Promise(f=>setTimeout(f,3000+Math.random()*4000))}
     busy=false;
+    if(r.tried){main.innerHTML=`<div class="card wow"><h2>最後まで申し込めました</h2><p>試しの画面なので、保存もメールの送信もしていません。</p></div><div class="card"><button class="btn o" id="re">もう一度試す</button><a class="btn s" href="/entry/desk#set">設定に戻る</a></div>`;$("re").onclick=()=>{step=1;v={};form()};return top0("参加申込")}
     if(r.dup)return dup(r.mailed);
     const a=tks().filter(x=>x.t!==r.t);a.push({t:r.t,own:!by&&!a.some(x=>x.own),v:r.ticket});setTks(a);const late=v.email&&!r.mailed;rid=newRid();v={};by="";step=1;ticket(a.length-1,r.mailed?"done":late?"late":"nomail")}
   catch(x){busy=false;if(x.field&&STEP[x.field]&&STEP[x.field]!==step){step=STEP[x.field];form()}if(x.field&&$(x.field))bad(x.field,x.message);else if($("err"))$("err").textContent=x.message;if($("go")){$("go").disabled=false;$("go").textContent="申し込む"}}
@@ -231,7 +215,7 @@ const APP_UL=`<ul>
 function qr(id){const q=qrcode(0,"M");q.addData("NX27:"+id);q.make();return q}
 const qrURL=id=>qr(id).createDataURL(8,24),fmt=id=>id.match(/.{4}/g).join("-");
 function ticket(i,msg){
-  const a=tks(),c=a[i]||a[0];if(!c){step=1;return form()}i=a.indexOf(c);const t=c.v,off=t.status!=="ok";
+  const a=tks(),c=a[i]||a[0];if(!c){step=1;return ST.open?form():closed(ST)}i=a.indexOf(c);const t=c.v,off=t.status!=="ok";
   const own=a.find(x=>x.own&&x.v.status==="ok"),left=own?3-Math.max(own.v.kids||0,0):0;
   main.innerHTML=`${a.length>1?`<div class="tabs" role="group" aria-label="入場券の切り替え">${a.map((x,k)=>`<button data-i="${k}" aria-pressed="${k===i}">${esc(x.v.name)}</button>`).join("")}</div>`:""}
   ${msg&&!off?`<div class="card wow" role="status"><h2>申込が完了しました</h2><p>${msg==="done"?"入場券をメールでも送りました。届かないときは、迷惑メールも確認してください。":msg==="late"?"入場券のメールは、少し遅れて届くことがあります。先に、下の「画像で保存する」で残しておいてください。":"下の「画像で保存する」を押して、入場券を残しておいてください。"}</p></div>`:""}
@@ -244,7 +228,7 @@ function ticket(i,msg){
   ${off?`<p class="center"><button class="lnk" id="nw">新しく申し込む</button></p>`:""}`;
   main.querySelectorAll("[data-i]").forEach(b=>b.onclick=()=>ticket(+b.dataset.i));
   const on=(id,f)=>{if($(id))$(id).onclick=f};
-  on("save",()=>shot(t));on("add",()=>{by=own.t;v={};step=1;form()});on("nw",()=>{by="";v={};step=1;form()});
+  on("save",()=>shot(t));const go=f=>()=>ST.open?f():ST.fail?location.reload():closed(ST);on("add",go(()=>{by=own.t;v={};step=1;form()}));on("nw",go(()=>{by="";v={};step=1;form()}));
   on("inv",async()=>{const url=location.origin+"/entry?r="+t.ref,text="NEXY SUMMIT 2027（3月26日・参加無料）に一緒に行きませんか";if(navigator.share){try{await navigator.share({title:"NEXY SUMMIT 2027",text,url})}catch(e){}return}
     try{await navigator.clipboard.writeText(url);$("invm").textContent="リンクをコピーしました"}catch(e){$("invm").textContent=url}});
   on("app",async()=>{const b=$("app"),e=$("appe");b.disabled=true;b.textContent="開いています";e.hidden=true;try{await api("start",{t:c.t,m:c.m||""});try{sessionStorage.removeItem("nexy27-draft")}catch(x){}location.href="/app"}catch(x){b.disabled=false;b.textContent="ログインしてアプリを開く";e.hidden=false;e.textContent=x.message}});
@@ -263,13 +247,15 @@ async function shot(t){
   w(fmt(t.id),1070,36,700);w("2027年3月26日（金）10:30開場（予定）",1160,38,700);w("大田区産業プラザPiO 大展示ホール",1220,34,400);
   const u=c.toDataURL("image/png");$("shot").innerHTML=`<p class="note" style="margin:12px 0 8px">スマートフォンは、画像を長押しして保存してください</p><img src="${u}" alt="入場券の画像"><a class="btn s" style="margin-top:10px" download="NEXY_SUMMIT_2027_入場券.png" href="${u}">ファイルとして保存</a>`}
 
-function closed(s){main.innerHTML=`<div class="card"><h2>${s.closed?"申込の受付は終了しました":"参加申込は2027年1月に始まる予定です"}</h2><p>${s.closed?"たくさんのお申し込みをありがとうございました。":"始まったら、Instagramでお知らせします。"}</p><a class="btn o" href="https://www.instagram.com/nexy.hub/" rel="noopener">NEXYのInstagramを見る</a><a class="btn s" href="/summit.html">イベントの内容を見る</a></div>`;top0("参加申込",true)}
+function closed(s){main.innerHTML=`<div class="card"><h2>${s.closed?"申込の受付は終了しました":s.paused?"いまは申込の受付を止めています":"参加申込は2027年1月に始まる予定です"}</h2><p>${s.closed?"たくさんのお申し込みをありがとうございました。":s.paused?"再開するときは、Instagramでお知らせします。申込済みの方は、そのまま参加できます。":"始まったら、Instagramでお知らせします。"}</p><a class="btn o" href="https://www.instagram.com/nexy.hub/" rel="noopener">NEXYのInstagramを見る</a><a class="btn s" href="/summit.html">イベントの内容を見る</a></div>`;top0("参加申込",true)}
 (async()=>{
   const m=/[#&]t=([A-Z2-9]{16})/.exec(location.hash),mk=(/&m=([A-Za-z0-9]{8,24})/.exec(location.hash)||[])[1];let show=-1;
   if(m){history.replaceState(null,"",location.pathname+location.search);try{const r=await api("ticket",{t:m[1]}),a=tks();let i=a.findIndex(x=>x.t===m[1]);if(i<0){a.push({t:m[1],own:!a.some(x=>x.own),v:r.ticket});i=a.length-1}else a[i].v=r.ticket;if(mk)a[i].m=mk;setTks(a);show=i}catch(e){main.innerHTML=`<div class="card"><h2>入場券を開けませんでした</h2><p>${esc(e.message)}</p><p>当日は、受付で名前を伝えれば入場できます。</p></div>`;return top0("入場券")}}
-  let s={open:true};try{s=await api("state")}catch(e){}$("test").hidden=!s.test;
-  if(show<0&&tks().length&&!ref)show=0;
-  if(show>=0){ticket(show);if(!m){const a=tks();for(const x of a)try{x.v=(await api("ticket",{t:x.t})).ticket}catch(e){if(e.status===404)x.gone=1}
+  let s;try{s=await api("state"+(TRY?"&try=1":""))}catch(e){s=null}
+  if(!s){if(tks().length&&show<0)show=0;if(show<0){main.innerHTML=`<div class="card"><h2>申込画面を開けませんでした</h2><p>電波の良いところで、もう一度お試しください。</p><button class="btn o" id="rl">もう一度開く</button></div>`;$("rl").onclick=()=>location.reload();return top0("参加申込",true)}s={open:false,fail:1}}
+  C=s.text||{};TRY=TRY&&!!s.tryOk;if(TRY){s.open=true;show=-1}$("test").hidden=!s.test;
+  if(show<0&&tks().length&&!ref&&!TRY)show=0;
+  ST=s;if(show>=0){ticket(show);if(!m){const a=tks();for(const x of a)try{x.v=(await api("ticket",{t:x.t})).ticket}catch(e){if(e.status===404)x.gone=1}
     const b=a.filter(x=>!x.gone);if(JSON.stringify(b)!==JSON.stringify(tks())&&$("cancel")&&!by){setTks(b);b.length?ticket(0):s.open?form():closed(s)}}return}
   s.open?form():closed(s);
 })();

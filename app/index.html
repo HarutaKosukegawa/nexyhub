@@ -1422,6 +1422,8 @@ function mailOther(tok){openSheet(`<h3>前に登録したカードがありま�
 /* 参加申込（/entry）で受け取った入場券。この端末の控えを見て、入場券への入口を出し、アプリのカードと申込をつなぐ */
 const myTicket=()=>{try{return(JSON.parse(localStorage.getItem("nexy27-ticket"))||[]).find(x=>x&&x.own&&x.v&&x.v.status==="ok")||null}catch(e){return null}};
 async function linkTicket(){const k=myTicket();if(!k||!myProfile())return;try{await fetch("/api/entry?a=link",{method:"POST",credentials:"same-origin",headers:{"content-type":"application/json"},body:JSON.stringify({t:k.t})})}catch(e){}}
+/* SUMMITの受付が始まったら、申込ボタンに切り替える（開け閉めは代表が /entry/desk の設定で行う） */
+async function entryState(){try{const r=await fetch("/api/entry?a=state&lite=1"),j=r.ok&&await r.json(),e=EVENTS.find(x=>x.id==="summit27"),n=j&&j.open?"/entry":"";if(!j||e.entry===n)return;e.entry=n;if(tab==="home"||EVTABS.includes(tab)){const y=scrollY;renderMain();scrollTo(0,y)}}catch(x){}}
 function entryHTML(e){return e.id==="summit27"&&myTicket()?`<div class="entry"><b>参加申込は完了しています</b><span>当日は、受付で入場券のQRを見せてください。</span><a class="btn o" href="/entry">入場券を見る</a></div>`:e.entry?`<div class="entry"><b>参加には申込が必要です</b><span>アプリに登録しただけでは、申込になりません。</span><a class="btn o" href="${esc(e.entry)}" target="_blank" rel="noopener">参加を申し込む</a></div>`
   :`<div class="entry"><b>${e.id==="summit27"?"参加申込は2027年1月に始まる予定です":"参加申込は近日受付開始です"}</b><span>アプリに登録しただけでは、申込になりません。始まったらInstagramでお知らせします。</span><a class="btn o" href="${IG_URL}" target="_blank" rel="noopener">NEXYのInstagramを見る</a></div>`}
 
@@ -2907,7 +2909,7 @@ async function boot(){
   }catch(e){apiOK=e.status===0?null:false;apiSetup=e.status===503}
   await Promise.all([loadPeople(),loadNotices()]);
   if(lsGet("nexy27-codewait")&&myCode&&!document.querySelector("#sheetRoot .scrim"))showShot();else if(pend&&!document.querySelector("#sheetRoot .scrim"))openCheckin();
-  linkTicket();
+  linkTicket();entryState();
   // 入場券の「アプリに自分のカードを作る」から来た人は、名前と学年が入った登録画面を開く
   if(location.hash==="#card"){history.replaceState(null,"",location.pathname);if(apiOK&&!meDraft&&!myProfile()&&!document.querySelector("#sheetRoot .scrim"))openRegister()}
   pcardSync().then(ok=>{if(ok&&tab==="my")render()});
