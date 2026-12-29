@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>したいことリスト</title>
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@500;700;900&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#1b1430);--ink:light-dark(#1f1738,#f6f1ff);--sub:light-dark(#645c7c,#b9afd4);--band:light-dark(#ffd93b,#33245e);--line:light-dark(#e6e2ee,#3b2f5c);--field:light-dark(#fff,#1b1430);--act:light-dark(#1f1738,#ffd93b);--onact:light-dark(#fff,#1f1738);--ca:#ff8573;--cb:#5fbdf5;--both:#fff;--dark:#1f1738}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:500 16px/1.55 "Zen Maru Gothic","Hiragino Maru Gothic ProN",system-ui,sans-serif;overflow-x:clip}
+button,input,textarea{font:inherit;color:inherit}button{cursor:pointer}
+:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+header,main{padding:clamp(20px,4vw,44px) max(5vw,16px)}
+header{background:var(--band)}
+.in{max-width:920px;margin:auto}
+.top{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:20px;align-items:center}
+h1{margin:0;font-weight:900;font-size:clamp(30px,4.6vw,46px);line-height:1.15}h1 span{display:inline-block}
+.venn{position:relative;width:100%;max-width:460px;justify-self:end;aspect-ratio:360/210}
+.venn svg{position:absolute;inset:0;width:100%;height:100%}
+.venn path,.venn circle{transition:opacity .2s}.venn .off{opacity:.35}
+.venn button{position:absolute;top:18%;height:64%;border:0;background:none;color:var(--dark);padding:0;line-height:1.2;font-weight:700;border-radius:20px}
+.venn button:focus-visible{outline-color:var(--dark)}
+.venn b{display:block;font-weight:900;font-size:clamp(30px,6vw,46px);line-height:1.1}
+form.add{margin-top:22px;display:grid;gap:12px}
+.row{display:flex;gap:10px}
+input[type=text],textarea{width:100%;border:2px solid var(--ink);border-radius:14px;background:var(--field);padding:11px 14px;min-height:50px}
+::placeholder{color:var(--sub);opacity:1}
+.go{border:0;border-radius:14px;background:var(--act);color:var(--onact);font-weight:700;padding:0 24px;min-height:50px;flex:none}
+.go:disabled{opacity:.45;cursor:default}
+fieldset{border:0;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+legend{float:left;font-weight:700;margin-right:6px}
+.who label{position:relative;display:flex;align-items:center;min-height:44px;padding:0 18px;border-radius:22px;border:2px solid var(--ink);font-weight:700;cursor:pointer}
+.who input{position:absolute;opacity:0;inset:0;width:100%;height:100%;margin:0;cursor:pointer}
+.who label:has(:checked){color:var(--dark);border-color:var(--dark)}
+.who label:has(:focus-visible){outline:3px solid var(--ink);outline-offset:2px}
+.who label:has([value=a]:checked){background:var(--ca)}.who label:has([value=b]:checked){background:var(--cb)}.who label:has([value=both]:checked){background:var(--both)}
+.bar{display:flex;flex-wrap:wrap;gap:6px 22px;align-items:center;border-bottom:2px solid var(--line)}
+.bar button{border:0;background:none;min-height:48px;padding:0 2px;font-weight:700;color:var(--sub);border-bottom:4px solid transparent;margin-bottom:-2px}
+.bar [aria-pressed=true]{color:var(--ink);border-color:var(--ink)}
+#all{margin-left:auto;text-decoration:underline;text-underline-offset:4px}
+ul{list-style:none;margin:0;padding:0}
+li{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:4px 10px;align-items:start;padding:12px 0;border-bottom:1px solid var(--line)}
+li .ck{appearance:none;width:32px;height:32px;margin:6px;border:3px solid var(--ink);border-radius:50%;cursor:pointer;display:grid;place-items:center;position:relative}
+li .ck::before{content:"";position:absolute;inset:-9px}
+li .ck:checked{background:var(--c);border-color:var(--c)}
+li .ck:checked::after{content:"";width:8px;height:14px;border:solid var(--dark);border-width:0 3.5px 3.5px 0;transform:translateY(-2px) rotate(45deg)}
+li[data-w=a]{--c:var(--ca)}li[data-w=b]{--c:var(--cb)}li[data-w=both]{--c:#ffd93b}
+.t{font-size:18px;font-weight:700;padding-top:7px;overflow-wrap:anywhere}
+.m{color:var(--sub);white-space:pre-wrap;overflow-wrap:anywhere}.m:empty{display:none}
+.s{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center;font-size:14px;color:var(--sub);margin-top:4px}
+.s b{background:var(--c);color:var(--dark);border-radius:10px;padding:1px 10px}
+.ed{border:0;background:none;min-height:44px;padding:0 6px;color:var(--sub);text-decoration:underline;text-underline-offset:4px}
+#msg{margin:0;padding:36px 0;font-size:18px;color:var(--sub)}
+#warn{margin:0 0 14px;padding:12px 16px;border-radius:14px;background:var(--ca);color:var(--dark);font-weight:700}
+i{font-style:normal}
+[hidden]{display:none!important}
+dialog{border:0;border-radius:22px;background:var(--bg);color:var(--ink);width:min(520px,calc(100vw - 32px));padding:22px}
+dialog::backdrop{background:#1f1738aa}
+dialog form{display:grid;gap:14px}dialog h2{margin:0;font-size:22px}dialog label.f{display:grid;gap:4px;font-weight:700}
+dialog .who label{padding:0 13px}dialog legend{width:100%;margin-bottom:-6px}dialog .row{justify-content:flex-end;flex-wrap:wrap}
+.pl{border:2px solid var(--ink);background:none;border-radius:14px;min-height:50px;padding:0 18px;font-weight:700}#del{margin-right:auto}
+#toast{position:fixed;left:50%;bottom:max(18px,env(safe-area-inset-bottom));transform:translateX(-50%);width:max-content;max-width:calc(100vw - 32px);display:flex;gap:14px;align-items:center;background:var(--ink);color:var(--bg);border-radius:16px;padding:6px 18px;font-weight:700}
+#toast button{border:0;background:none;color:inherit;text-decoration:underline;text-underline-offset:4px;min-height:44px;font-weight:700;flex:none}
+@media(max-width:600px){.top{grid-template-columns:1fr;gap:12px}.venn{justify-self:center;max-width:360px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style></head><body>
+<header><div class="in">
+<div class="top"><h1 id="title">したいことリスト</h1>
+<div class="venn" role="group" aria-label="だれのしたいことかで絞り込む">
+<svg viewBox="0 0 360 210" aria-hidden="true"><circle data-v="a" cx="120" cy="105" r="100" fill="var(--ca)"/><circle data-v="b" cx="240" cy="105" r="100" fill="var(--cb)"/><path data-v="both" d="M180 25A100 100 0 0 1 180 185A100 100 0 0 1 180 25Z" fill="var(--both)"/></svg>
+<button type="button" data-f="a" style="left:8%;width:30%"><i data-n="a"></i><b>0</b></button><button type="button" data-f="both" style="left:39.5%;width:21%">ふたり<b>0</b></button><button type="button" data-f="b" style="left:62%;width:30%"><i data-n="b"></i><b>0</b></button>
+</div></div>
+<form class="add" id="add" autocomplete="off">
+<div class="row"><input type="text" id="text" maxlength="200" aria-label="したいこと" placeholder="したいことを書く"><button class="go" id="go" disabled>追加</button></div>
+<fieldset class="who"><legend style="line-height:44px">だれの</legend>
+<label><input type="radio" name="who" value="both" checked>ふたり</label><label><input type="radio" name="who" value="a"><i data-n="a"></i></label><label><input type="radio" name="who" value="b"><i data-n="b"></i></label></fieldset>
+</form></div></header>
+<main><div class="in">
+<p id="warn" role="alert" hidden></p>
+<div class="bar"><button type="button" data-tab="0" aria-pressed="true">これから <span>0</span></button><button type="button" data-tab="1" aria-pressed="false">できた <span>0</span></button><button type="button" id="all" hidden>すべて表示</button></div>
+<p id="msg">読み込んでいます。</p><ul id="list"></ul>
+</div></main>
+<dialog id="dlg" aria-labelledby="dh"><form id="edit" autocomplete="off"><h2 id="dh">したいことの編集</h2>
+<label class="f">したいこと<input type="text" id="etext" maxlength="200"></label>
+<fieldset class="who"><legend style="line-height:44px">だれの</legend>
+<label><input type="radio" name="ewho" value="both">ふたり</label><label><input type="radio" name="ewho" value="a"><i data-n="a"></i></label><label><input type="radio" name="ewho" value="b"><i data-n="b"></i></label></fieldset>
+<label class="f">メモ（時期や場所など）<textarea id="ememo" rows="3" maxlength="1000"></textarea></label>
+<div class="row"><button type="button" class="pl" id="del">削除</button><button type="button" class="pl" id="cancel">やめる</button><button class="go">保存</button></div></form></dialog>
+<div id="toast" role="status" hidden><span></span><button type="button">元に戻す</button></div>
+<script>
+{
+const $=i=>document.getElementById(i),qa=s=>[...document.querySelectorAll(s)];
+const N={a:'',b:'',both:'ふたり'};
+let key='',rev=0,busy=0,items=[],loaded=false,tab=0,filter='',editing='',undo=null,tt,last=null;
+const rows=new Map();
+const radio=(n,v)=>{const r=document.querySelector(`input[name=${n}]:checked`);if(v===undefined)return r?r.value:'both';qa(`input[name=${n}]`).forEach(x=>x.checked=x.value===v)};
+const warn=t=>{$('warn').textContent=t;$('warn').hidden=!t};
+const who=d=>N[d.who]?d.who:'both';
+const day=ms=>{const d=new Date(ms);return `${d.getFullYear()}年${d.getMonth()+1}月${d.getDate()}日`};
+
+async function api(body,poll){
+  const r=await fetch('/api/list'+(poll?'?poll=1':''),{method:body?'POST':'GET',headers:{'x-list-key':key,...(body&&{'content-type':'application/json'})},body:body&&JSON.stringify(body),cache:'no-store'});
+  const d=await r.json().catch(()=>({}));
+  if(!r.ok)throw Object.assign(new Error(d.error||''),{status:r.status});
+  return d}
+// 保存先から届いた内容を反映する。保存の途中と、手元より古い内容は反映しない
+function take(d){
+  if(busy||d.rev<rev)return;
+  last=d;rev=d.rev;loaded=true;N.a=d.names.a;N.b=d.names.b;
+  if(d.title){const h=$('title'),i=d.title.indexOf('の')+1;h.replaceChildren(...[d.title.slice(0,i),d.title.slice(i)].filter(Boolean).map(t=>{const e=document.createElement('span');e.textContent=t;return e}));document.title=d.title}
+  qa('[data-n]').forEach(e=>e.textContent=N[e.dataset.n]);
+  items=Object.entries(d.items).map(([id,x])=>({...x,id}));draw()}
+// 画面にはすぐ反映し、保存は1つずつ順番に行う
+let queue=Promise.resolve();
+function send(op,id,item,create){
+  if(op==='delete')items=items.filter(d=>d.id!==id);
+  else if(items.some(d=>d.id===id))items=items.map(d=>d.id===id?{...d,...item}:d);
+  else if(create)items=[...items,{...item,id}];
+  busy++;draw();
+  const p=queue.then(()=>api({op,id,item,create})).then(d=>{busy--;warn('');take(d);return true},async e=>{busy--;
+    if(last)take(last); // 保存できなかった変更を画面から戻す
+    warn(e.status&&e.status<500&&e.message?e.message:'保存できませんでした。通信を確認して、もう一度お試しください。');
+    await refresh();return false});
+  queue=p;return p}
+async function refresh(poll){try{take(await api(null,poll));return true}catch(e){return e}}
+function toast(t,fn){undo=fn;$('toast').firstElementChild.textContent=t;$('toast').hidden=false;clearTimeout(tt);tt=setTimeout(()=>$('toast').hidden=true,8000)}
+function sync(){const off=!loaded;$('go').disabled=off||!$('text').value.trim();qa('.ck,.ed').forEach(e=>e.disabled=off)}
+
+function row(id){
+  const li=document.createElement('li');
+  li.innerHTML='<input type="checkbox" class="ck"><div><div class="t"></div><div class="m"></div><div class="s"><b></b><span></span></div></div><button type="button" class="ed">編集</button>';
+  li.querySelector('.ck').onchange=e=>{const on=e.target.checked;setDone(id,on);toast(on?'できたに移しました':'これからに戻しました',()=>setDone(id,!on))};
+  li.querySelector('.ed').onclick=()=>openEdit(id);
+  rows.set(id,li);return li}
+const setDone=(id,on)=>send('put',id,{done:on,doneAt:on?Date.now():null});
+
+function draw(){
+  const hit=items.filter(d=>!filter||who(d)===filter);
+  qa('[data-f]').forEach(b=>{const k=b.dataset.f,n=items.filter(d=>who(d)===k&&!!d.done===!!tab).length;b.querySelector('b').textContent=n;b.setAttribute('aria-pressed',filter===k)});
+  qa('[data-v]').forEach(e=>e.classList.toggle('off',!!filter&&e.dataset.v!==filter));
+  qa('[data-tab]').forEach(b=>{b.setAttribute('aria-pressed',+b.dataset.tab===tab);b.querySelector('span').textContent=hit.filter(d=>!!d.done===!!+b.dataset.tab).length});
+  $('all').hidden=!filter;
+  const show=hit.filter(d=>!!d.done===!!tab).sort((a,b)=>tab?(b.doneAt||0)-(a.doneAt||0):(b.at||0)-(a.at||0));
+  const keep=new Set(show.map(d=>d.id));
+  for(const [id,li] of rows)if(!keep.has(id)){li.remove();rows.delete(id)}
+  show.forEach((d,i)=>{
+    const li=rows.get(d.id)||row(d.id),q=s=>li.querySelector(s),w=who(d);
+    li.dataset.w=w;q('.ck').checked=!!d.done;q('.ck').setAttribute('aria-label',`${d.text||''}：できた`);
+    q('.t').textContent=d.text||'';q('.m').textContent=d.memo||'';q('.s b').textContent=N[w];q('.s span').textContent=d.done&&d.doneAt?`${day(d.doneAt)}にできた`:'';
+    q('.ed').setAttribute('aria-label',`${d.text||''}を編集`);
+    if($('list').children[i]!==li)$('list').insertBefore(li,$('list').children[i]||null)});
+  if(loaded){$('msg').hidden=!!show.length;
+    $('msg').textContent=tab?'チェックを付けたしたいことが、ここに並びます。':filter?`「${N[filter]}」のしたいことは、まだありません。`:items.length?'これからのしたいことは、いまはありません。':'まだ何も書かれていません。上の欄に書いて「追加」を押すと、ここに並びます。'}
+  sync()}
+
+function openEdit(id,s){
+  const d=items.find(x=>x.id===id);if(!d&&!s)return;const v=s||{t:d.text||'',w:who(d),m:d.memo||''};
+  editing=id;$('etext').value=v.t;$('ememo').value=v.m;radio('ewho',v.w);if(!$('dlg').open)$('dlg').showModal();}
+$('dlg').onclose=()=>{editing='';};
+$('cancel').onclick=()=>$('dlg').close();
+$('edit').onsubmit=e=>{e.preventDefault();const id=editing,text=$('etext').value.trim();if(!text||!id)return $('etext').focus();
+  const v={text,who:radio('ewho'),memo:$('ememo').value.trim()};send('put',id,v);$('dlg').close()};
+$('del').onclick=()=>{const id=editing,d=items.find(x=>x.id===id);if(d){const {id:_,...body}=d;send('delete',id);toast('削除しました',()=>send('put',id,body,true))}$('dlg').close()};
+$('add').onsubmit=async e=>{e.preventDefault();const text=$('text').value.trim();if(!text||!loaded)return;
+  const id=[...crypto.getRandomValues(new Uint8Array(10))].map(x=>x.toString(16).padStart(2,'0')).join(''),w=radio('who');$('text').value='';tab=0;if(filter&&filter!==w)filter='';draw();
+  if(!await send('put',id,{text,who:w,memo:'',done:false,at:Date.now(),doneAt:null},true)&&!$('text').value){$('text').value=text;sync();}};
+// 日本語変換を確定するEnterでは送信しない
+document.addEventListener('keydown',e=>{if(e.key==='Enter'&&(e.isComposing||e.keyCode===229)&&e.target.type==='text')e.preventDefault()});
+$('toast').lastElementChild.onclick=()=>{$('toast').hidden=true;const f=undo;undo=null;f&&f()};
+qa('[data-tab]').forEach(b=>b.onclick=()=>{tab=+b.dataset.tab;draw();});
+qa('[data-f]').forEach(b=>b.onclick=()=>{filter=filter===b.dataset.f?'':b.dataset.f;draw();});
+$('all').onclick=()=>{filter='';draw();};
+document.addEventListener('input',()=>{sync();});
+
+async function start(){
+  let saved='';try{saved=localStorage.getItem('list-key')||''}catch{}
+  key=location.hash.slice(1)||saved;
+  if(!key){$('msg').hidden=true;return warn('リストのリンクが途中で切れています。受け取ったリンクをもう一度開いてください。')}
+  const r=await refresh();
+  if(r!==true){
+    if(r.status===404){$('msg').hidden=true;return warn('このリンクではリストを開けません。受け取ったリンクをもう一度開いてください。')}
+    warn('リストを読み込めませんでした。つながると自動で表示されます。')}
+  else try{localStorage.setItem('list-key',key)}catch{}
+  // 相手の書き込みを取り込む。画面を見ている間だけ、30秒ごとと戻ってきたとき
+  const again=async p=>{if(document.hidden||busy)return;const had=loaded;if(await refresh(p&&had)===true&&!had)warn('')};
+  setInterval(()=>again(true),30000);
+  document.addEventListener('visibilitychange',()=>again(false))}
+addEventListener('hashchange',()=>location.reload());
+draw();start();
+}
+</script></body></html>

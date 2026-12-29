@@ -1,6 +1,15 @@
 {
   "headers": [
     {
+      "source": "/list",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, nofollow"
+        }
+      ]
+    },
+    {
       "source": "/sitemap.xml",
       "headers": [
         {
@@ -37,6 +46,10 @@
     }
   ],
   "rewrites": [
+    {
+      "source": "/list",
+      "destination": "/list.html"
+    },
     {
       "source": "/app",
       "destination": "/app/index.html"
