@@ -126,18 +126,18 @@ function form(){
   ${rad("photo","会場の写真・動画に写ってもよいですか",[["true","写ってもよい"],["false","写りたくない"]],0,"公式サイトやSNSで使います。写りたくない方には、当日目印をお渡しします")}
   ${v.grade==="高校1年"?rad("u16","いま15歳ですか",[["true","はい（15歳）"],["false","いいえ（16歳以上）"]]):""}
   <div class="f" id="guard" hidden><label class="chk"><input type="checkbox" id="guardC" ${v.guard?"checked":""}><span>保護者と一緒に、申込の内容・協賛企業への情報の共有・当日の注意事項を確認し、保護者が同意しました</span></label></div>
-  <div class="f"><label for="care">当日に必要な配慮<em>任意</em></label><input id="care" autocomplete="off" maxlength="200" value="${esc(v.care)}" placeholder="例：車いす、食物アレルギー"></div>
-  <details><summary>個人情報の扱い</summary><ul>
-  <li>申込の情報は、学生団体NEXYが管理します</li>
-  <li>使いみちは、受付、入場・退場の記録、開催前後の連絡、当日の安全管理、来場者の傾向の集計です</li>
+  <details><summary>個人情報の扱い（協賛企業への共有など）</summary><ul>
   <li><b>申し込んだ方全員の名前・学校名・学年・メールアドレスを、NEXY SUMMIT 2027の協賛企業に共有します。</b>協賛企業は、イベント・採用・サービスなどの案内に使います。協賛企業の名前は<a href="/summit.html" target="_blank" rel="noopener">公式サイト</a>に掲載します</li>
   <li>15歳以下の方の情報は、保護者の同意をもらったうえで共有します</li>
+  <li>申込の情報は、学生団体NEXYが管理します</li>
+  <li>使いみちは、受付、入場・退場の記録、開催前後の連絡、当日の安全管理、来場者の傾向の集計です</li>
   <li>「どんな自分になりたいか」の答えは、名前を出さずに、来場者の紹介や協賛企業への報告に使います</li>
   <li>共有をやめてほしいときは、info@nexyhub.jp にご連絡ください。ご連絡のあとは共有しません</li>
   <li>けがや急病などの緊急時は、必要な情報を保護者・医療機関・警察・消防に伝えることがあります</li>
   <li>データの保管とメールの送信には、外部のサービス（Vercel・Resend、いずれも米国の会社）を使います</li>
   <li>確認・訂正・削除のご希望は info@nexyhub.jp で受け付けます</li></ul></details>
   <details><summary>当日の注意事項</summary><ul>
+  <li>車いすの利用や食物アレルギーなど、当日に配慮が必要な方は、事前に info@nexyhub.jp にご連絡ください</li>
   <li>会場では、主催者と報道機関などが写真・動画を撮影します。写りたくない方は、上の質問で選び、当日は目印を付けてください。混雑した場所では、小さく写り込むことがあります</li>
   <li>体調が悪いときは、参加を控えてください。当日に具合が悪くなったときやけがをしたときは、すぐに近くの運営に伝えてください。応急の対応をし、必要なときは救急車を呼び、保護者に連絡します</li>
   <li>食べ物の提供があるときは、アレルギーの原因になるものが入っていないかを、ご自身でも確認してください</li>
@@ -149,7 +149,6 @@ function form(){
   <li>天候・災害・感染症などのやむを得ない理由で、内容の変更や中止をすることがあります。その場合の交通費や宿泊費は、補償できません</li>
   <li>会場の設備や展示を壊したときは、修理の費用を負担していただくことがあります</li>
   <li>これらは、主催者の故意または過失による損害について、主催者の責任をなくすものではありません</li></ul></details>
-  <p class="hp" style="margin:0 0 8px;font-weight:700;color:var(--navy)">名前・学校名・学年・メールアドレスを、協賛企業に共有します</p>
   <div class="f" id="agree"><label class="chk"><input type="checkbox" id="agreeC" ${v.agree?"checked":""}><span>個人情報の扱いと当日の注意事項を確認し、同意します</span></label></div>
   <div class="hp0" aria-hidden="true"><label>ここには何も入れないでください<input id="web" tabindex="-1" autocomplete="off"></label></div>
   <p class="bad" id="err" role="alert"></p><div class="nav2"><button type="button" class="btn s" id="bk">戻る</button><button class="btn o" id="go">申し込む</button></div>`)+`</form>${step===1&&tks().length?`<p class="center"><button class="lnk" id="mine">申込済みの入場券を見る</button></p>`:""}`;
@@ -158,7 +157,7 @@ function form(){
 }
 const isU16=()=>U16.includes(v.grade)||(v.grade==="高校1年"&&(document.querySelector("[name=u16]:checked")||{}).value==="true");
 function grab(){
-  for(const k of ["name","kana","grade","school","pref","email","goal","care"])if($(k))v[k]=$(k).value.trim();
+  for(const k of ["name","kana","grade","school","pref","email","goal"])if($(k))v[k]=$(k).value.trim();
   for(const k of ["how","why","photo","u16"])if($(k)){const c=document.querySelector(`[name=${k}]:checked`);if(c)v[k]=k==="photo"||k==="u16"?c.value==="true":c.value}
   if($("agreeC")){v.agree=$("agreeC").checked;v.guard=isU16()&&$("guardC").checked}
   if(NOSCHOOL.includes(v.grade))v.school="";
