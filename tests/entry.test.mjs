@@ -43,7 +43,7 @@ assert.equal((await list()).s, 403); assert.equal((await list(STAFF)).s, 403); a
 const L = await list(OWN); assert.equal(L.s, 200); assert.equal(L.j.rows.length, 6);
 const kid = L.j.rows.find((r) => r.n === "中学 太郎"); assert.equal(kid.sh, false); assert.equal(kid.u, true);
 assert.equal(L.j.rows.find((r) => r.n === "友0").r, A.j.ticket.ref); assert.ok(!JSON.stringify(L.j).includes(A.j.t));
-fs.rmSync(`${DIR}/entry/index.json`); assert.equal((await call("rebuild", {})).s, 403); assert.equal((await call("rebuild", {}, OWN)).j.n, 6); assert.equal((await list(OWN)).j.rows.length, 6);
+fs.rmSync(`${DIR}/entry/index.json`); assert.equal((await list(OWN)).j.rows.length, 6);
 // アプリのカードとつなぐ
 const code = "ABCDEFGHJKLM", app = crypto.createHash("sha256").update("nexy27:" + code).digest("hex").slice(0, 24);
 assert.equal((await call("link", { t: A2.j.t }, "nx=" + code)).s, 401);
@@ -52,9 +52,17 @@ assert.equal((await call("link", { t: A2.j.t }, "nx=" + code)).s, 200); assert.e
 // 同時の申込でも取りこぼさない
 const many = await Promise.all(Array.from({ length: 8 }, (_, i) => call("apply", { ...base, name: "同時" + i, email: "" })));
 assert.ok(many.every((r) => r.s === 200), JSON.stringify(many.map((r) => r.j)));
-assert.equal((await call("rebuild", {}, OWN)).j.n, 14);
+assert.equal((await list(OWN)).j.rows.length, 14);
+await call("cancel", { t: many[0].j.t }); assert.equal((await list(OWN)).j.rows.find((r) => r.n === "同時0").st, "cancel"); // 変わった分だけ読み直す
+// 通信が切れて送り直した本人には同じ券を返す。目印が違えば返さない
+const rid = "a1b2c3d4e5f6a7b8c9d0", R1 = await call("apply", { ...base, name: "再送", rid }); assert.equal((await call("apply", { ...base, name: "再送", rid })).j.t, R1.j.t); assert.ok(!(await call("apply", { ...base, name: "再送", rid: rid + "x" })).j.t);
+// メールの上限を超えた分は未送信として残り、あとで1回だけ届く
+const cnt = () => JSON.parse(fs.readFileSync(DIR + "/db/mailcount.json")); fs.writeFileSync(DIR + "/db/mailcount.json", JSON.stringify({ ...cnt(), n: 70 }));
+const U = await call("apply", { ...base, name: "未送信", email: "late@example.com" }); assert.equal(U.j.mailed, false); const late = () => fs.existsSync(DIR + "/mail/late@example.com.txt"); assert.ok(!late());
+const rest = async () => (await mod.GET({ url: "https://x/api/entry?a=mailrest", method: "GET", headers: hd("") })).json(); now += 180000;
+fs.writeFileSync(DIR + "/db/mailcount.json", JSON.stringify({ day: "", n: 0 })); assert.equal((await rest()).n, 1); assert.ok(late()); now += 180000; assert.equal((await rest()).n, 0);
 // 同じ場所からの大量送信・自動送信
-let last; for (let i = 0; i < 81; i++) last = await call("apply", {}, "", "1.2.3.4"); assert.equal(last.s, 429);
+let last; for (let i = 0; i < 1001; i++) last = await call("apply", {}, "", "1.2.3.4"); assert.equal(last.s, 429);
 assert.equal((await call("apply", { ...base, name: "機械", web: "x" })).s, 400);
 // 受付前は閉じている／前日で締め切る
 const dir = process.env.SUMMIT_FS_DIR; now = Date.parse("2027-03-26T00:00:00+09:00"); assert.equal((await call("apply", { ...base, name: "当日" })).s, 409); now = Date.parse("2027-01-12T12:00:00+09:00");

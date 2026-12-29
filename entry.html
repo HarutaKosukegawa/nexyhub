@@ -65,7 +65,7 @@ details li{margin-bottom:6px}details ul{padding-left:1.2em;margin:0}
 <script>
 const $=i=>document.getElementById(i),main=$("main"),esc=s=>String(s??"").replace(/[&<>"']/g,c=>"&#"+c.charCodeAt(0)+";");
 const GRADES=["小学生","中学1年","中学2年","中学3年","高校1年","高校2年","高校3年","専門学校・高専","大学1年","大学2年","大学3年","大学4年以上","大学院","社会人","保護者","教員","その他"];
-const HOWS=["友人・知人","NEXYの運営メンバー","家族","学校","Instagram","X・TikTok","Web検索","その他"];
+const HOWS=["友人・家族","NEXYの運営メンバー","登壇者・出展企業","学校","NEXYの過去のイベント","チラシ・ポスター","Instagram","X・TikTok","Web検索","その他"];
 const WHYS=["同世代の挑戦している人と出会う","大人・経営者と話す","やりたいことを見つける","仲間を探す・活動を広げる","興味のあるテーマを学ぶ","楽しそうだから","付き添い・見学"];
 const PREFS="東京都,神奈川県,埼玉県,千葉県,北海道,青森県,岩手県,宮城県,秋田県,山形県,福島県,茨城県,栃木県,群馬県,新潟県,富山県,石川県,福井県,山梨県,長野県,岐阜県,静岡県,愛知県,三重県,滋賀県,京都府,大阪府,兵庫県,奈良県,和歌山県,鳥取県,島根県,岡山県,広島県,山口県,徳島県,香川県,愛媛県,高知県,福岡県,佐賀県,長崎県,熊本県,大分県,宮崎県,鹿児島県,沖縄県,海外".split(",");
 const U16=["小学生","中学1年","中学2年","中学3年"],SHARE=["高校3年","専門学校・高専","大学1年","大学2年","大学3年","大学4年以上","大学院"],NOSCHOOL=["社会人","保護者","その他"];
@@ -76,6 +76,7 @@ const tks=()=>{try{const a=JSON.parse(localStorage.getItem(TK));return Array.isA
 const setTks=a=>{mem=a;try{localStorage.setItem(TK,JSON.stringify(a))}catch(e){}};
 const api=async(a,b)=>{let r;try{r=await fetch("/api/entry?a="+a,b?{method:"POST",credentials:"same-origin",headers:{"content-type":"application/json"},body:JSON.stringify(b)}:{credentials:"same-origin"})}catch(e){throw Object.assign(new Error("通信できませんでした。電波の良いところで、もう一度お試しください"),{status:0})}
   const j=await r.json().catch(()=>({}));if(!r.ok)throw Object.assign(new Error(j.error||"うまく処理できませんでした。もう一度お試しください"),{status:r.status,field:j.field});return j};
+const newRid=()=>[...crypto.getRandomValues(new Uint8Array(12))].map(x=>x.toString(16).padStart(2,"0")).join("");let rid=newRid();
 let ref=new URLSearchParams(location.search).get("r")||"",by="",v={},step=1,busy=false;
 const top0=t=>{$("ttl").textContent=t;window.scrollTo(0,0);const h=main.querySelector("h2");if(h){h.tabIndex=-1;h.focus({preventScroll:true})}};
 
@@ -98,7 +99,7 @@ function form(){
   ${rad("photo","会場の写真・動画に写ってもよいですか",[["true","写ってもよい"],["false","写りたくない"]],0,"写真・動画は、公式サイトやSNSで使います。写りたくない方には、当日わかる目印をお渡しします")}
   ${v.grade==="高校1年"?rad("u16","いま15歳ですか",[["true","はい（15歳）"],["false","いいえ（16歳以上）"]]):""}
   <div class="f" id="guard" hidden><label class="chk"><input type="checkbox" id="guardC" ${v.guard?"checked":""}><span>保護者と一緒に、申込の内容と個人情報の扱いを確認し、保護者が了解しました</span></label></div>
-  <div class="f"><label for="care">当日に必要な配慮<em>任意</em></label><textarea id="care" rows="2" maxlength="200" placeholder="例：車いすで参加します">${esc(v.care)}</textarea></div>
+  <div class="f"><label for="care">当日に必要な配慮<em>任意</em></label><textarea id="care" rows="2" maxlength="200" placeholder="例：車いすで参加します、食物アレルギーがあります">${esc(v.care)}</textarea></div>
   ${SHARE.includes(v.grade)?`<div class="f"><label class="chk"><input type="checkbox" id="share" ${v.share?"checked":""}><span>18歳以上で、協賛企業からの案内を希望します（任意）<br><small style="font-weight:400">名前・学校名・学年・メールアドレスを協賛企業に渡します。選ばなくても参加できます</small></span></label></div>`:""}
   <details><summary>個人情報の扱い</summary><ul>
   <li>申込の情報は、学生団体NEXYが管理します</li>
@@ -138,9 +139,10 @@ async function next(){
   if(isU16()&&!v.guard)return bad("guard","保護者と一緒に確認してから、チェックを入れてください");
   if(!v.agree)return bad("agree","確認して、チェックを入れてください");
   busy=true;$("go").disabled=true;$("go").textContent="送信しています";$("err").textContent="";
-  try{const r=await api("apply",{...v,ref,by,web:$("web").value});busy=false;
+  try{const send={...v,rid,ref,by,web:$("web").value};let r;for(let n=0;;n++)try{r=await api("apply",send);break}catch(x){if(n>=2||(x.status&&x.status<500))throw x;$("go").textContent="混み合っています。そのままお待ちください";await new Promise(f=>setTimeout(f,3000+Math.random()*4000))}
+    busy=false;
     if(r.dup)return dup(r.mailed);
-    const a=tks().filter(x=>x.t!==r.t);a.push({t:r.t,own:!by&&!a.some(x=>x.own),v:r.ticket});setTks(a);v={};by="";step=1;ticket(a.length-1,r.mailed?"done":"nomail")}
+    const a=tks().filter(x=>x.t!==r.t);a.push({t:r.t,own:!by&&!a.some(x=>x.own),v:r.ticket});setTks(a);const late=v.email&&!r.mailed;rid=newRid();v={};by="";step=1;ticket(a.length-1,r.mailed?"done":late?"late":"nomail")}
   catch(x){busy=false;if(x.field&&STEP[x.field]&&STEP[x.field]!==step){step=STEP[x.field];form()}if(x.field&&$(x.field))bad(x.field,x.message);else if($("err"))$("err").textContent=x.message;if($("go")){$("go").disabled=false;$("go").textContent="申し込む"}}
 }
 function dup(mailed){main.innerHTML=`<div class="card"><h2>この内容は申込済みです</h2><p>${mailed?"申込のときのメールアドレスに、入場券を送っています。届かないときは、迷惑メールも確認してください。":"入場券が見つからないときも、当日の受付で名前を伝えれば入場できます。"}</p>${tks().length?`<button class="btn o" id="mine">入場券を見る</button>`:""}<button class="btn s" id="re">申込画面に戻る</button></div>`;
@@ -153,7 +155,7 @@ function ticket(i,msg){
   const a=tks(),c=a[i]||a[0];if(!c){step=1;return form()}i=a.indexOf(c);const t=c.v,off=t.status!=="ok";
   const own=a.find(x=>x.own&&x.v.status==="ok"),left=own?3-Math.max(own.v.kids||0,0):0;
   main.innerHTML=`${a.length>1?`<div class="tabs" role="group" aria-label="入場券の切り替え">${a.map((x,k)=>`<button data-i="${k}" aria-pressed="${k===i}">${esc(x.v.name)}</button>`).join("")}</div>`:""}
-  ${msg&&!off?`<div class="card" role="status"><h2 style="margin-bottom:6px">申込が完了しました</h2><p class="note" style="margin:0">${msg==="done"?"入場券をメールでも送りました。届かないときは、迷惑メールも確認してください。":"下の「画像で保存する」を押して、入場券を残しておいてください。"}</p></div>`:""}
+  ${msg&&!off?`<div class="card" role="status"><h2 style="margin-bottom:6px">申込が完了しました</h2><p class="note" style="margin:0">${msg==="done"?"入場券をメールでも送りました。届かないときは、迷惑メールも確認してください。":msg==="late"?"入場券のメールは、少し遅れて届くことがあります。先に、下の「画像で保存する」で残しておいてください。":"下の「画像で保存する」を押して、入場券を残しておいてください。"}</p></div>`:""}
   <section class="card tk ${off?"off":""}" aria-label="入場券"><div class="hd">${off?"取り消し済み":"入場券"}</div><div class="bd"><div class="nm">${esc(t.name)}</div><div class="gr">${esc(t.grade)}</div>
   ${off?`<p>この申込は取り消されています。</p><button class="btn o" id="undo">もう一度参加する</button>`:`<img class="qr" src="${qrURL(t.id)}" alt="受付で読み取るQRコード"><div class="no">${fmt(t.id)}</div><p class="note" style="margin:8px 0 14px">当日、受付でこの画面を見せてください</p><button class="btn t" id="save">画像で保存する</button><div id="shot"></div>`}
   <ul class="info"><li><b>日時</b><span>2027年3月26日（金）10:30開場（予定）</span></li><li><b>会場</b><span>大田区産業プラザPiO 大展示ホール（京急蒲田駅から徒歩約3分）</span></li><li><b>持ち物</b><span>この入場券。スマートフォンがない場合は、受付で名前を伝えてください</span></li></ul></div></section>

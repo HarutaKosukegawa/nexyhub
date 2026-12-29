@@ -45,5 +45,11 @@
       "source": "/entry",
       "destination": "/entry.html"
     }
+  ],
+  "crons": [
+    {
+      "path": "/api/entry?a=mailrest",
+      "schedule": "*/10 * * * *"
+    }
   ]
 }
