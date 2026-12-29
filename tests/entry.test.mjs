@@ -109,6 +109,9 @@ const OWN2 = sign({ e: "owner@example.com", x: now + 9e9 }), ST = sign({ e: "sta
   process.env.OWNER_EMAILS = keepO + ",other@example.com"; const other = sign({ e: "other@example.com", x: now + 9e9 }); assert.equal(await rl(other), "staff"); assert.equal((await list(other)).s, 403); assert.equal((await call("hook", {}, other)).s, 403);
   assert.equal((await list("")).s, 403); assert.equal(await rl(OWN2), "owner"); delete process.env.ENTRY_LIST_EMAILS; assert.equal((await list(OWN2)).s, 403);
   process.env.OWNER_EMAILS = keepO; process.env.ENTRY_LIST_EMAILS = keepL; }
+// 協賛企業への共有は大学生・社会人だけ。高校生以下と、友だちの代理申込は共有しない（送信内容で変えられない）
+{ const rows = (await list(OWN2)).j.rows, mine = await call("apply", { ...base, name: "大学生本人", grade: "大学2年" }), hs = await call("apply", { ...base, name: "高三本人", grade: "高校3年", share: true }), fr = await call("apply", { ...base, name: "大学生代理", grade: "大学2年", by: mine.j.t });
+  now += 120000; const R2 = (await list(OWN2)).j.rows, sh = (n) => R2.find((r) => r.n === n).sh; assert.ok(hs.j.t && fr.j.t && rows); assert.equal(sh("大学生本人"), true); assert.equal(sh("高三本人"), false); assert.equal(sh("大学生代理"), false); }
 // 当日の読み取り：運営だけ。二度読みは1回に数え、退場・再入場も残る
 fs.writeFileSync(DIR + "/db/staff.json", JSON.stringify({ staff: { "staff@example.com": { role: "staff" } } }));
 const qid = "NX27:" + A2.j.ticket.id, scan = (b, ck = ST) => call("scan", { id: qid, ...b }, ck);

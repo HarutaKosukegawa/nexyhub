@@ -20,7 +20,7 @@ const HOWS = ["友人・家族", "NEXYの運営メンバー", "登壇者・出�
 const WHYS = ["同世代の挑戦している人と出会う", "大人・経営者と話す", "やりたいことを見つける", "仲間を探す・活動を広げる", "興味のあるテーマを学ぶ", "楽しそうだから", "付き添い・見学"];
 const PREFS = "北海道,青森県,岩手県,宮城県,秋田県,山形県,福島県,茨城県,栃木県,群馬県,埼玉県,千葉県,東京都,神奈川県,新潟県,富山県,石川県,福井県,山梨県,長野県,岐阜県,静岡県,愛知県,三重県,滋賀県,京都府,大阪府,兵庫県,奈良県,和歌山県,鳥取県,島根県,岡山県,広島県,山口県,徳島県,香川県,愛媛県,高知県,福岡県,佐賀県,長崎県,熊本県,大分県,宮崎県,鹿児島県,沖縄県,海外".split(",");
 const UNDER16 = ["小学生", "中学1年", "中学2年", "中学3年"];
-const ADULTISH = ["高校3年", "専門学校・高専", "大学1年", "大学2年", "大学3年", "大学4年以上", "大学院"]; // 協賛企業への提供を聞く学年（18歳以上と本人が確認した場合だけ）
+const SHARED = ["大学1年", "大学2年", "大学3年", "大学4年以上", "大学院", "社会人"]; // 協賛企業に情報を共有する区分（申込画面で明記し、同意をもらう）。友だちの代理申込は本人の同意がないので共有しない
 const ALPH = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 
 /* ---------------- 保存先（summit.js と同じ仕組み） ---------------- */
@@ -178,7 +178,7 @@ function clean(b) {
   e.u16 = UNDER16.includes(e.grade) || (e.grade === "高校1年" && b.u16);
   if (e.u16 && b.guard !== true) return ["15歳以下の方は、保護者と一緒に確認してください", "guard"];
   if (b.agree !== true) return ["個人情報の扱いを確認して、チェックを入れてください", "agree"];
-  e.share = ADULTISH.includes(e.grade) && b.share === true;
+  e.share = SHARED.includes(e.grade) && !b.by;
   return e;
 }
 const row = (e) => ({ n: e.name, k: e.kana, g: e.grade, s: e.school, p: e.pref, m: e.email, h: e.how, w: e.why, un: e.email && !e.mailAt && e.status === "ok" ? 1 : 0, ph: e.photo, sh: !!e.share, u: !!e.u16, c: e.care, r: e.ref || "", by: e.by || "", ap: e.app ? 1 : 0, d: e.day ? 1 : 0, st: e.status, at: e.at, me: refOf(e.id) });
