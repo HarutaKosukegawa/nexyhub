@@ -47,6 +47,10 @@
   ],
   "rewrites": [
     {
+      "source": "/summit",
+      "destination": "/summit.html"
+    },
+    {
       "source": "/list",
       "destination": "/list.html"
     },
