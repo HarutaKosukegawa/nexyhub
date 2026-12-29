@@ -53,6 +53,20 @@
     {
       "source": "/app",
       "destination": "/app/index.html"
+    },
+    {
+      "source": "/entry",
+      "destination": "/entry.html"
+    },
+    {
+      "source": "/entry/desk",
+      "destination": "/entry-desk.html"
+    }
+  ],
+  "crons": [
+    {
+      "path": "/api/entry?a=mailrest",
+      "schedule": "*/5 * * * *"
     }
   ]
 }

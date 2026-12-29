@@ -1296,7 +1296,8 @@ const mm=t=>{const[h,m]=t.split(":");return h*60+ +m};
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const $=id=>document.getElementById(id);
 const myProfile=()=>meP?(people.find(p=>p.id===meP.id)||meP):null;
-const isMember=()=>!!myProfile()||isAdmin;
+let meDraft=null; // 参加申込からログイン済みで来た人（カードはまだ登録していない）
+const isMember=()=>!!myProfile()||!!meDraft||isAdmin;
 const safePhoto=p=>typeof p==="string"&&/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(p)?p:"";
 const photoURL=p=>p&&p.pv?`/api/summit?a=photo&id=${encodeURIComponent(p.id)}&v=${p.pv}`:"";
 function avatar(p,size){const ph=photoURL(p);const ini=esc((p.name||"?").trim().charAt(0)||"?");
@@ -1311,7 +1312,7 @@ async function api(a,payload){
   if(!r.ok){const x=new Error(j.error||"うまく処理できませんでした");x.status=r.status;throw x}
   return j;
 }
-function setMe(j){if(j.me){meP=j.me;uid=j.me.id;if(j.code){myCode=j.code;lsSet("nexy27-code",j.code)}}else{meP=null;uid=null}if(j.role)isAdmin=j.role==="admin";if("staff" in j)staffMe=j.staff||null;if("mail" in j)myMail=!!j.mail}
+function setMe(j){meDraft=j.me&&j.me.draft?j.me:null;if(j.me&&!j.me.draft){meP=j.me;uid=j.me.id;if(j.code){myCode=j.code;lsSet("nexy27-code",j.code)}}else{meP=null;uid=null}if(j.role)isAdmin=j.role==="admin";if("staff" in j)staffMe=j.staff||null;if("mail" in j)myMail=!!j.mail}
 // 保存してあった予定・話した人・参加したイベントを、手元の分に足す
 function mergePrefs(x){if(!x)return;(x.plan||[]).forEach(i=>fav.add(i));(x.talk||[]).forEach(i=>talk.add(i));mergeMet(x.met);Object.assign(came,x.came||{})}
 /* ---------- persistence of personal lists ---------- */
@@ -1418,7 +1419,10 @@ function mailOther(tok){openSheet(`<h3>前に登録したカードがありま�
     <button class="btn s" id="moNew" style="width:100%;min-height:52px">いまのカードを使う</button><p class="note" style="margin:6px 2px 0">メールは、いまのカードに付け替えます。前のカードは残ります。</p>`,"カードの選択");
   const go=use=>async()=>{$("moOld").disabled=$("moNew").disabled=true;try{const r=await api("mail_choose",{tok,use});if(use==="old")await enterCard(r);else mailDone()}catch(x){if($("moErr")){$("moErr").textContent=x.message;$("moOld").disabled=$("moNew").disabled=false}}};
   $("moOld").onclick=go("old");$("moNew").onclick=go("new")}
-function entryHTML(e){return e.entry?`<div class="entry"><b>参加には申込が必要です</b><span>アプリに登録しただけでは、申込になりません。</span><a class="btn o" href="${esc(e.entry)}" target="_blank" rel="noopener">参加を申し込む</a></div>`
+/* 参加申込（/entry）で受け取った入場券。この端末の控えを見て、入場券への入口を出し、アプリのカードと申込をつなぐ */
+const myTicket=()=>{try{return(JSON.parse(localStorage.getItem("nexy27-ticket"))||[]).find(x=>x&&x.own&&x.v&&x.v.status==="ok")||null}catch(e){return null}};
+async function linkTicket(){const k=myTicket();if(!k||!myProfile())return;try{await fetch("/api/entry?a=link",{method:"POST",credentials:"same-origin",headers:{"content-type":"application/json"},body:JSON.stringify({t:k.t})})}catch(e){}}
+function entryHTML(e){return e.id==="summit27"&&myTicket()?`<div class="entry"><b>参加申込は完了しています</b><span>当日は、受付で入場券のQRを見せてください。</span><a class="btn o" href="/entry">入場券を見る</a></div>`:e.entry?`<div class="entry"><b>参加には申込が必要です</b><span>アプリに登録しただけでは、申込になりません。</span><a class="btn o" href="${esc(e.entry)}" target="_blank" rel="noopener">参加を申し込む</a></div>`
   :`<div class="entry"><b>${e.id==="summit27"?"参加申込は2027年1月に始まる予定です":"参加申込は近日受付開始です"}</b><span>アプリに登録しただけでは、申込になりません。始まったらInstagramでお知らせします。</span><a class="btn o" href="${IG_URL}" target="_blank" rel="noopener">NEXYのInstagramを見る</a></div>`}
 
 /* ---------- program parts ---------- */
@@ -1634,8 +1638,8 @@ function vHome(){
     ${nb}
     <h1 class="hub-t" aria-label="「やりたい」を、ひとりにしない"><span class="wrow" aria-hidden="true"><span class="wb" id="heroWord">${esc(heroWords()[0])}</span></span><span class="rest" aria-hidden="true">を、ひとりにしない</span></h1>
     <p>イベントで出会った人と、そのあともつながっていられる場所です。</p>
-    <div class="go">${mine?`<button class="btn o" data-show="1">カードを見せる</button><button class="btn s" data-tab="people">メンバーを見る</button>`:`<button class="btn o" data-reg="1">メンバー登録（1分・メール不要）</button>`}</div>
-    ${mine?"":`<button data-restore="1" style="display:block;width:100%;min-height:44px;margin-top:8px;border-radius:12px;background:rgba(255,255,255,.92);color:#02102B;font-size:13px;font-weight:800;text-align:center">前に登録した人はこちら（コード・メールで戻る）</button>`}
+    <div class="go">${mine?`<button class="btn o" data-show="1">カードを見せる</button><button class="btn s" data-tab="people">メンバーを見る</button>`:`<button class="btn o" data-reg="1">${meDraft?"自分のカードを仕上げる":"メンバー登録（1分・メール不要）"}</button>`}</div>
+    ${mine?"":meDraft?`<p style="margin-top:10px"><b>${esc(meDraft.name)}さん、ログインしています。</b><br>カードを仕上げると、ほかの参加者があなたを見つけられます。</p>`:`<button data-restore="1" style="display:block;width:100%;min-height:44px;margin-top:8px;border-radius:12px;background:rgba(255,255,255,.92);color:#02102B;font-size:13px;font-weight:800;text-align:center">前に登録した人はこちら（コード・メールで戻る）</button>`}
   </section>
   ${evToday()?`<section class="sec">${cameHTML(evToday())}</section>`:""}
   <section class="sec"><div class="sec-h"><h2>イベント</h2></div><div class="evlist">${evSorted().map(evCard).join("")}</div></section>
@@ -1814,7 +1818,7 @@ function renderBar(){const mine=myProfile();const u=unread();
   $("barR").innerHTML=`${isAdmin?`<button class="ibtn ${tab==="admin"?"on":""}" data-tab="admin" aria-label="管理画面">${SHIELD}</button>`:""}
     ${mine&&myCode?`<button class="codebtn" data-showcode="1" aria-label="引き継ぎコードを見る">${KEY}コード</button>`:""}
     <button class="ibtn" data-notices="1" aria-label="お知らせ${u?"（未読"+u+"件）":""}">${BELL}${u?`<span class="nb">${u}</span>`:""}</button>
-    ${mine?`<button class="mebtn" data-tab="my" aria-label="マイページを開く"><span class="lbl">マイページ</span>${avatar(mine,"")}</button>`:`<button class="regbtn" data-reg="1">${PLUS}<span><span class="lbl2">メンバー</span>登録</span></button>`}`}
+    ${mine?`<button class="mebtn" data-tab="my" aria-label="マイページを開く"><span class="lbl">マイページ</span>${avatar(mine,"")}</button>`:`<button class="regbtn" data-reg="1">${PLUS}<span>${meDraft?"カード":'<span class="lbl2">メンバー</span>登録'}</span></button>`}`}
 let lastTab=null,popId=null;
 function renderMain(){renderTabs();renderBar();const m=$("main");document.body.classList.toggle("wide",tab==="staff");m.innerHTML=({home:vHome,ev:vEvent,prog:vProg,people:vPeople,map:vMap,my:vMy,admin:vAdmin,staff:vStaff})[tab]();if(tab==="ev"||tab==="home")startHero();else clearInterval(heroTimer);tuckFab();
   m.classList.remove("enter");if(lastTab!==tab){void m.offsetWidth;m.classList.add("enter");lastTab=tab}
@@ -1861,12 +1865,12 @@ function regBad(id,msg){document.querySelectorAll(".fld.bad").forEach(x=>x.class
   el.focus({preventScroll:true});f.scrollIntoView({block:"center",behavior:RM()?"auto":"smooth"})}
 function openRegister(confirmDel){
   if(apiOK===false){openSheet(`<h3>メンバー登録</h3><p class="d">${apiSetup?"メンバー登録はまだ受付前です。受付が始まったら、このページとSNSでお知らせします。":"いまサーバーにつながりません。電波の良いところで開き直してください。"}</p><div class="acts"><button class="btn s full" data-close="1">閉じる</button></div>`,"メンバー登録");return}
-  const p=myProfile()||readDraft()||{name:"",title:"",doing:"",want:"",can:"",dream:"",grade:"",tags:[],photo:""};
+  const p=myProfile()||readDraft()||(meDraft?{doing:"",want:"",can:"",dream:"",tags:[],photo:"",...meDraft}:null)||{name:"",title:"",doing:"",want:"",can:"",dream:"",grade:"",tags:[],photo:""};
   if(!confirmDel&&myProfile()){draftPhoto="";photoChanged=false}
   const curPh=draftPhoto||(!photoChanged&&photoURL(p));
   const prev=curPh?`<img class="av m" id="phPrev" src="${curPh}" alt="選んだ写真">`:`<span class="av m" id="phPrev" aria-hidden="true">${esc((p.name||"?").charAt(0)||"?")}</span>`;
-  openSheet(`<h3>${myProfile()?"カードを編集":"メンバー一覧に登録"}</h3><p class="note">メールアドレスは不要です。ここに書いた内容はメンバーと運営だけが見られます。</p>${inAppNote()}
-  ${myProfile()?"":`<div class="tip" style="margin-top:10px">登録すると、メンバー一覧とやりたいウォールに載り、当日は「カードを見せる」で自己紹介ができます。一度登録すれば、次からは開くだけで使えます。<br><b>イベントの参加申込は、これとは別に必要です。</b></div>
+  openSheet(`<h3>${myProfile()?"カードを編集":meDraft?"自分のカードを仕上げる":"メンバー一覧に登録"}</h3><p class="note">メールアドレスは不要です。ここに書いた内容はメンバーと運営だけが見られます。</p>${inAppNote()}
+  ${myProfile()?"":meDraft?`<div class="tip" style="margin-top:10px">申込のときの名前と学年が入っています。<b>「何をしているか」とテーマを書けば完成です。</b>名前はニックネームに変えられます。登録するまで、ほかの人には見えません。</div>`:`<div class="tip" style="margin-top:10px">登録すると、メンバー一覧とやりたいウォールに載り、当日は「カードを見せる」で自己紹介ができます。一度登録すれば、次からは開くだけで使えます。<br><b>イベントの参加申込は、これとは別に必要です。</b></div>
   <button type="button" class="lnk" data-restore="1" style="width:100%;margin-top:8px">前に登録した人はこちら（コード・メールで戻る）</button>`}
   <form id="regForm" novalidate>
     <div class="fld"><label for="phIn">顔写真<em>任意</em></label>
@@ -1921,7 +1925,7 @@ async function onSave(e){
   const isNew=!myProfile();
   if(myProfile())v.open=!!myProfile().open;
   const payload={profile:v,prefs:{plan:[...fav],talk:[...talk],met,came,seen:noticeSeen}};if(photoChanged)payload.photo=draftPhoto||"";
-  try{const r=await api("register",payload);setMe(r);dropDraft();await loadPeople();pcardLink();
+  try{const r=await api("register",payload);setMe(r);dropDraft();await loadPeople();pcardLink();linkTicket();
     closeSheet();tab="people";render();if(r.created){lsSet("nexy27-codewait","1");setTimeout(showShot,260)}else toast(isNew?"登録しました":"保存しました");}
   catch(x){btn.disabled=false;btn.textContent="もう一度保存する";err.textContent=x.message}
 }
@@ -2880,7 +2884,7 @@ function inAppBanner(){const ua=navigator.userAgent;const line=/ Line\//i.test(u
   document.querySelector(".top").after(b)}
 
 /* ---------- data loading ---------- */
-async function loadPeople(){try{const j=await api(meP||isAdmin?"people":"people&g=1");peopleCount=j.count;if(j.locked){people=[];lockWants=j.wants||[]}else{people=j.people||[]}
+async function loadPeople(){try{const j=await api(meP||meDraft||isAdmin?"people":"people&g=1");peopleCount=j.count;if(j.locked){people=[];lockWants=j.wants||[]}else{people=j.people||[]}
   if(meP){const f=people.find(p=>p.id===meP.id);if(f)meP=f}peopleState="ready"}catch(e){if(!people.length)peopleState="off"}
   const lk="r"+isMember();if(lk!==window.__lk&&tab==="people"){window.__lk=lk;render()}else{window.__lk=lk;renderMain()}}
 async function loadNotices(){try{const j=await api("notices");applyNotices(j.notices)}catch(e){}}
@@ -2903,6 +2907,9 @@ async function boot(){
   }catch(e){apiOK=e.status===0?null:false;apiSetup=e.status===503}
   await Promise.all([loadPeople(),loadNotices()]);
   if(lsGet("nexy27-codewait")&&myCode&&!document.querySelector("#sheetRoot .scrim"))showShot();else if(pend&&!document.querySelector("#sheetRoot .scrim"))openCheckin();
+  linkTicket();
+  // 入場券の「アプリに自分のカードを作る」から来た人は、名前と学年が入った登録画面を開く
+  if(location.hash==="#card"){history.replaceState(null,"",location.pathname);if(apiOK&&!meDraft&&!myProfile()&&!document.querySelector("#sheetRoot .scrim"))openRegister()}
   pcardSync().then(ok=>{if(ok&&tab==="my")render()});
   setInterval(()=>{if(!document.hidden)loadNotices()},90000);
   setInterval(()=>{if(!document.hidden&&(tab==="people"||tab==="admin"))loadPeople()},180000);

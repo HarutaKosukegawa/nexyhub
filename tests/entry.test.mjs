@@ -1,0 +1,117 @@
+// 参加申込API（api/entry.js）のテスト：node tests/entry.test.mjs
+import assert from "node:assert/strict";
+import crypto from "node:crypto";
+import fs from "node:fs";
+const DIR = (process.env.SUMMIT_FS_DIR = "/tmp/entrytest" + Date.now()); process.env.AUTH_SECRET = "test-secret"; process.env.OWNER_EMAILS = "owner@example.com";
+delete process.env.RESEND_API_KEY; delete process.env.ENTRY_OPEN; delete process.env.VERCEL_ENV;
+const mod = await import(new URL("../api/entry.js", import.meta.url).href);
+let now = Date.parse("2027-01-12T12:00:00+09:00"); Date.now = () => now;
+const hd = (ck, ip) => ({ get: (n) => ({ cookie: ck, "content-type": "application/json", "x-forwarded-for": ip })[n] ?? null });
+const call = async (a, body, ck = "", ip = "") => { const r = await mod.POST({ url: "https://x/api/entry?a=" + a, method: "POST", headers: hd(ck, ip), text: async () => JSON.stringify(body || {}) }); return { s: r.status, j: await r.json() }; };
+const list = async (ck = "") => { const r = await mod.GET({ url: "https://x/api/entry?a=list", method: "GET", headers: hd(ck) }); return { s: r.status, j: await r.json() }; };
+const key = crypto.createHash("sha256").update("nx-auth:test-secret").digest();
+const sign = (o) => { const t = Buffer.from(JSON.stringify(o)).toString("base64url"); return "nxa=" + t + "." + crypto.createHmac("sha256", key).update(t).digest("base64url"); };
+const OWN = sign({ e: "owner@example.com", x: now + 9e9 }), STAFF = sign({ e: "staff@example.com", x: now + 9e9 });
+const base = { name: "山田 花子", kana: "ヤマダ ハナコ", grade: "高校2年", school: "テスト高校", pref: "東京都", email: "Hanako@Example.com", how: "学校", why: "楽しそうだから", photo: true, agree: true };
+const files = (d) => { try { return fs.readdirSync(`${DIR}/${d}`); } catch { return []; } };
+
+// 申込 → 入場券。返事に、メール・学校名・きっかけは入らない
+const A = await call("apply", base); assert.equal(A.s, 200, JSON.stringify(A.j)); assert.match(A.j.t, /^[A-Z2-9]{16}$/); assert.equal(A.j.mailed, true);
+assert.deepEqual(Object.keys(A.j.ticket).sort(), ["grade", "id", "kids", "name", "photo", "ref", "status"]);
+const mail = fs.readFileSync(`${DIR}/mail/hanako@example.com.txt`, "utf8"); assert.ok(mail.includes("/entry#t=" + A.j.t));
+// カレンダーの招待：予定番号は取り消しと同じ、入場券の番号やリンクは入れない、1行75バイトまで
+const calOf = (m) => m.slice(m.indexOf("BEGIN:VCALENDAR")), C1 = calOf(mail), uid = (c) => c.match(/UID:(\S+)/)[1], seq = (c) => +c.match(/SEQUENCE:(\d+)/)[1];
+assert.match(C1, /METHOD:REQUEST\r\n/); assert.match(C1, /DTSTART:20270326T013000Z/); assert.match(C1, /DTEND:20270326T100000Z/); assert.ok(C1.replace(/\r\n /g, "").includes("mailto:hanako@example.com"));
+assert.ok(!C1.includes(A.j.ticket.id) && !C1.replace(/\r\n /g, "").includes(A.j.t)); assert.ok(C1.split("\r\n").every((l) => Buffer.byteLength(l) <= 75));
+// 券の合言葉は、保存したファイルにそのまま残らない。QRの番号では券を開けない
+for (const f of files("entry/p")) assert.ok(!fs.readFileSync(`${DIR}/entry/p/${f}`, "utf8").includes(A.j.t));
+assert.equal((await call("ticket", { t: A.j.ticket.id })).s, 404); assert.equal((await call("ticket", { t: A.j.t })).j.ticket.name, "山田 花子");
+assert.equal((await call("ticket", { t: "../../db/people" })).s, 404); assert.equal((await call("ticket", {})).s, 404);
+// 同じ人の二重申込は1件のまま。ほかの人が試しても券は返らない
+const d = await call("apply", { ...base, name: "山田花子" }); assert.equal(d.j.dup, true); assert.ok(!d.j.t && !d.j.ticket); assert.equal(files("entry/p").length, 1);
+// 入力の間違い
+for (const [ch, f] of [[{ name: " " }, "name"], [{ kana: "山田" }, "kana"], [{ grade: "x" }, "grade"], [{ pref: "" }, "pref"], [{ email: "a@b" }, "email"], [{ how: "" }, "how"], [{ why: "x" }, "why"], [{ photo: "true" }, "photo"], [{ agree: false }, "agree"], [{ grade: "高校1年" }, "u16"], [{ grade: "高校1年", u16: true }, "guard"], [{ grade: "中学2年" }, "guard"]]) {
+  const r = await call("apply", { ...base, name: "別の人", ...ch }); assert.equal(r.s, 400); assert.equal(r.j.field, f);
+}
+// メールなしの中学生（保護者の了解あり）。協賛への提供は、未成年の学年では記録しない
+const B = await call("apply", { ...base, name: "中学 太郎", kana: "ちゅうがく たろう", grade: "中学2年", email: "", guard: true, share: true }); assert.equal(B.s, 200); assert.equal(B.j.mailed, false);
+assert.equal((await call("apply", { ...base, name: "中学 太郎", kana: "ちゅうがく たろう", grade: "中学2年", email: "", guard: true })).j.dup, true);
+// 友だちの分は3人まで。誰の紹介かが残る
+for (let i = 0; i < 3; i++) assert.equal((await call("apply", { ...base, name: "友" + i, by: A.j.t })).s, 200);
+assert.equal((await call("apply", { ...base, name: "友3", by: A.j.t })).s, 409);
+// 取り消し・もどす・取り消したあとの申込しなおし
+assert.equal((await call("cancel", { t: B.j.t })).j.ticket.status, "cancel"); assert.equal((await call("undo", { t: B.j.t })).j.ticket.status, "ok");
+await call("cancel", { t: A.j.t }); { const c = calOf(fs.readFileSync(`${DIR}/mail/hanako@example.com.txt`, "utf8")); assert.match(c, /METHOD:CANCEL/); assert.match(c, /STATUS:CANCELLED/); assert.equal(uid(c), uid(C1)); assert.ok(seq(c) > seq(C1)); }
+const A2 = await call("apply", base); assert.ok(A2.j.t && A2.j.t !== A.j.t);
+// 名簿は管理者だけ
+assert.equal((await list()).s, 403); assert.equal((await list(STAFF)).s, 403); assert.equal((await list(OWN + "x")).s, 403); assert.equal((await list(sign({ e: "owner@example.com", x: now - 1 }))).s, 403);
+const L = await list(OWN); assert.equal(L.s, 200); assert.equal(L.j.rows.length, 6);
+const kid = L.j.rows.find((r) => r.n === "中学 太郎"); assert.equal(kid.sh, false); assert.equal(kid.u, true);
+assert.equal(L.j.rows.find((r) => r.n === "友0").r, A.j.ticket.ref); assert.ok(!JSON.stringify(L.j).includes(A.j.t));
+fs.rmSync(`${DIR}/entry/index.json`); assert.equal((await list(OWN)).j.rows.length, 6);
+// アプリのカードとつなぐ
+const code = "ABCDEFGHJKLM", app = crypto.createHash("sha256").update("nexy27:" + code).digest("hex").slice(0, 24);
+assert.equal((await call("link", { t: A2.j.t }, "nx=" + code)).s, 401);
+fs.mkdirSync(DIR + "/db", { recursive: true }); fs.writeFileSync(DIR + "/db/people.json", JSON.stringify({ people: { [app]: {} } }));
+assert.equal((await call("link", { t: A2.j.t }, "nx=" + code)).s, 200); assert.equal(JSON.parse(fs.readFileSync(`${DIR}/entry/p/${A2.j.ticket.id}.json`)).app, app);
+// 申し込んだ人は、ログイン済みでアプリに入れる
+{
+  const sm = await import(new URL("../api/summit.js", import.meta.url).href);
+  const start = async (b, ck = "") => { const r = await mod.POST({ url: "https://x/api/entry?a=start", method: "POST", headers: hd(ck), text: async () => JSON.stringify(b) }); return { s: r.status, ck: (r.headers.get("set-cookie") || "").split(";")[0] }; };
+  const me = async (ck) => (await sm.GET({ url: "https://x/api/summit?a=me", method: "GET", headers: hd(ck) })).json(), ppl = async (ck) => (await sm.GET({ url: "https://x/api/summit?a=people", method: "GET", headers: hd(ck) })).json();
+  const register = async (ck, name) => { const r = await sm.POST({ url: "https://x/api/summit?a=register", method: "POST", headers: hd(ck), text: async () => JSON.stringify({ profile: { name, title: "高校2年", doing: "企画", grade: "高校生" } }) }); return r.json(); };
+  fs.writeFileSync(DIR + "/db/people.json", JSON.stringify({ people: {} })); now += 60000;
+  const N = await call("apply", { ...base, name: "新規", email: "new@example.com" }), m = fs.readFileSync(`${DIR}/mail/new@example.com.txt`, "utf8").match(/&m=(\w+)/)[1];
+  assert.ok(!JSON.stringify(N.j).includes(m)); // メールの印は、画面には返さない
+  const s = await start({ t: N.j.t }); assert.equal(s.s, 200); const M = (await me(s.ck)).me; assert.equal(M.draft, true); assert.equal(M.name, "新規"); assert.equal(M.grade, "高校生");
+  assert.equal((await ppl(s.ck)).locked, false); assert.equal((await ppl(s.ck)).people.length, 0); assert.equal((await ppl("")).locked, true); // 登録するまで一覧に出ない
+  assert.equal((await start({ t: N.j.t })).ck, s.ck); // 別の端末から開いても同じカード
+  assert.equal((await start({ t: N.j.t, m })).ck, s.ck); const g = await register(s.ck, "新規"); assert.equal(g.created, true); assert.equal(g.mail, true); assert.equal((await ppl(s.ck)).people.length, 1);
+  // 同じメールの別の申込：控えメールから開いた本人だけが前のカードに戻れる。画面から（他人がアドレスを書いただけ）では入れない
+  const X = await call("apply", { ...base, name: "別名", email: "new@example.com" }), x1 = await start({ t: X.j.t }); assert.notEqual(x1.ck, s.ck);
+  const mx = fs.readFileSync(`${DIR}/mail/new@example.com.txt`, "utf8").match(/&m=(\w+)/)[1]; assert.equal((await start({ t: X.j.t, m: mx })).ck, s.ck); assert.notEqual((await start({ t: X.j.t, m: "x" + mx })).s, 500);
+  // 友だちの分は、本人に届いたメールからだけ
+  const F = await call("apply", { ...base, name: "友人", email: "f@example.com", by: N.j.t }); assert.equal((await start({ t: F.j.t })).s, 403);
+  assert.equal((await start({ t: F.j.t, m: fs.readFileSync(`${DIR}/mail/f@example.com.txt`, "utf8").match(/&m=(\w+)/)[1] })).s, 200);
+}
+// 同時の申込でも取りこぼさない
+const many = await Promise.all(Array.from({ length: 8 }, (_, i) => call("apply", { ...base, name: "同時" + i, email: "" })));
+assert.ok(many.every((r) => r.s === 200), JSON.stringify(many.map((r) => r.j)));
+assert.equal((await list(OWN)).j.rows.length, 17);
+await call("cancel", { t: many[0].j.t }); assert.equal((await list(OWN)).j.rows.find((r) => r.n === "同時0").st, "cancel"); // 変わった分だけ読み直す
+// 通信が切れて送り直した本人には同じ券を返す。目印が違えば返さない
+const rid = "a1b2c3d4e5f6a7b8c9d0", R1 = await call("apply", { ...base, name: "再送", rid }); assert.equal((await call("apply", { ...base, name: "再送", rid })).j.t, R1.j.t); assert.ok(!(await call("apply", { ...base, name: "再送", rid: rid + "x" })).j.t);
+// Discord：名前・学校名・メールを流さない。同じ人を2回流さない
+{ const sent = [], of = globalThis.fetch; globalThis.fetch = async (u, o) => { sent.push(o.body); return new Response(""); }; process.env.DISCORD_ENTRY_WEBHOOK = "https://discord.com/api/webhooks/1/x";
+  const go = () => mod.GET({ url: "https://x/api/entry?a=mailrest", method: "GET", headers: hd("") }); now += 120000; await go(); now += 120000; await go(); globalThis.fetch = of; delete process.env.DISCORD_ENTRY_WEBHOOK;
+  assert.equal(sent.length, 1); assert.match(sent[0], /合計 \d+人/); assert.ok(!/山田|テスト高校|example\.com|同時/.test(sent[0])); assert.ok(JSON.parse(sent[0]).content.length < 2000); }
+// 試し送りは管理者だけ。上限に達したお知らせは1日1回だけ
+{ const sent = [], of = globalThis.fetch, h = async (who) => { const r = await mod.POST({ url: "https://x/api/entry?a=hook", method: "POST", headers: hd(who), text: async () => "{}" }); return r.status; };
+  assert.equal(await h(""), 403); assert.equal(await h(OWN), 409); process.env.DISCORD_ENTRY_WEBHOOK = "https://example.com/api/webhooks/1/x"; assert.equal(await h(OWN), 409);
+  globalThis.fetch = async (u, o) => { sent.push(JSON.parse(o.body).content); return new Response(null, { status: 204 }); }; process.env.DISCORD_ENTRY_WEBHOOK = "https://discord.com/api/webhooks/1/x"; assert.equal(await h(OWN), 200); assert.match(sent.pop(), /テスト/);
+  const f = DIR + "/db/mailcount.json", keep = fs.readFileSync(f), d = JSON.parse(keep), go = () => mod.GET({ url: "https://x/api/entry?a=mailrest", method: "GET", headers: hd("") });
+  for (const n of [50, 55, 70, 70]) { fs.writeFileSync(f, JSON.stringify({ ...d, n })); now += 120000; await go(); }
+  globalThis.fetch = of; delete process.env.DISCORD_ENTRY_WEBHOOK; fs.writeFileSync(f, keep); assert.equal(sent.filter((x) => /今日50通/.test(x)).length, 1); assert.equal(sent.filter((x) => /上限（70通）に達しました/.test(x)).length, 1); assert.equal(sent.length, 2); }
+// メールの上限を超えた分は未送信として残り、あとで1回だけ届く
+const cnt = () => JSON.parse(fs.readFileSync(DIR + "/db/mailcount.json")); fs.writeFileSync(DIR + "/db/mailcount.json", JSON.stringify({ ...cnt(), n: 70 }));
+const U = await call("apply", { ...base, name: "未送信", email: "late@example.com" }); assert.equal(U.j.mailed, false); const late = () => fs.existsSync(DIR + "/mail/late@example.com.txt"); assert.ok(!late());
+const rest = async () => (await mod.GET({ url: "https://x/api/entry?a=mailrest", method: "GET", headers: hd("") })).json(); now += 180000;
+fs.writeFileSync(DIR + "/db/mailcount.json", JSON.stringify({ day: "", n: 0 })); assert.equal((await rest()).n, 1); assert.ok(late()); now += 180000; assert.equal((await rest()).n, 0);
+// 同じ場所からの大量送信・自動送信
+let last; for (let i = 0; i < 1001; i++) last = await call("apply", {}, "", "1.2.3.4"); assert.equal(last.s, 429);
+assert.equal((await call("apply", { ...base, name: "機械", web: "x" })).s, 400);
+// 受付前は閉じている／前日で締め切る
+const dir = process.env.SUMMIT_FS_DIR; now = Date.parse("2027-03-26T12:00:00+09:00"); assert.equal((await call("apply", { ...base, name: "当日" })).s, 200);
+const OWN2 = sign({ e: "owner@example.com", x: now + 9e9 }), ST = sign({ e: "staff@example.com", x: now + 9e9 }); assert.equal((await list(OWN2)).j.rows.find((r) => r.n === "当日").d, 1);
+// 当日の読み取り：運営だけ。二度読みは1回に数え、退場・再入場も残る
+fs.writeFileSync(DIR + "/db/staff.json", JSON.stringify({ staff: { "staff@example.com": { role: "staff" } } }));
+const qid = "NX27:" + A2.j.ticket.id, scan = (b, ck = ST) => call("scan", { id: qid, ...b }, ck);
+assert.equal((await scan({}, "")).s, 403); assert.equal((await call("scan", { id: "NX27:AAAAAAAAAAAA" }, ST)).s, 404); assert.equal((await list(ST)).s, 403);
+const s1 = await scan({ dir: "in" }); assert.equal(s1.j.again, false); assert.equal(s1.j.p.name, "山田 花子"); assert.ok(!("email" in s1.j.p));
+now += 600000; assert.equal((await scan({ dir: "in" })).j.again, true);
+now += 3600000; assert.equal((await scan({ dir: "out", at: now - 600000 })).j.p.log.length, 2); now += 600000; await scan({ dir: "in" });
+const vr = (await list(OWN2)).j.rows.find((r) => r.id === A2.j.ticket.id).v; assert.deepEqual(vr.map((x) => x.d), ["in", "out", "in"]); assert.equal(vr[1].at - vr[0].at, 3600000);
+assert.equal((await call("find", { q: "やまだ" }, ST)).j.list.length >= 1, true); assert.equal((await call("find", { q: "やまだ" })).s, 403);
+now = Date.parse("2027-03-26T17:00:00+09:00"); assert.equal((await call("apply", { ...base, name: "閉場後" })).s, 409); now = Date.parse("2027-01-12T12:00:00+09:00");
+delete process.env.SUMMIT_FS_DIR; assert.equal((await call("apply", { ...base, name: "受付前" })).s, 403); process.env.ENTRY_OPEN = "1"; process.env.SUMMIT_FS_DIR = dir;
+fs.rmSync(DIR, { recursive: true, force: true }); console.log("ok: 参加申込");
