@@ -95,7 +95,7 @@ const GRADES=["小学生","中学1年","中学2年","中学3年","高校1年","�
 const HOWS=["友人・家族","NEXYの運営メンバー","登壇者・出展企業","学校","NEXYの過去のイベント","Instagram","X・TikTok","Web検索","その他"];
 const WHYS=["同世代の挑戦している人と出会う","大人・経営者と話す","やりたいことを見つける","仲間を探す・活動を広げる","興味のあるテーマを学ぶ","楽しそうだから","付き添い・見学"];
 const PREFS="東京都,神奈川県,埼玉県,千葉県,北海道,青森県,岩手県,宮城県,秋田県,山形県,福島県,茨城県,栃木県,群馬県,新潟県,富山県,石川県,福井県,山梨県,長野県,岐阜県,静岡県,愛知県,三重県,滋賀県,京都府,大阪府,兵庫県,奈良県,和歌山県,鳥取県,島根県,岡山県,広島県,山口県,徳島県,香川県,愛媛県,高知県,福岡県,佐賀県,長崎県,熊本県,大分県,宮崎県,鹿児島県,沖縄県,海外".split(",");
-const U16=["小学生","中学1年","中学2年","中学3年"],SHARED=["大学1年","大学2年","大学3年","大学4年以上","大学院","社会人"],NOSCHOOL=["社会人","保護者","その他"];
+const U16=["小学生","中学1年","中学2年","中学3年"],NOSCHOOL=["社会人","保護者","その他"];
 /* 入場券はこの端末に控える（tは券の合言葉。画面には出さない） */
 const TK="nexy27-ticket";
 const GCAL="https://calendar.google.com/calendar/render?action=TEMPLATE&"+new URLSearchParams({text:"NEXY SUMMIT 2027",dates:"20270326T013000Z/20270326T100000Z",location:"大田区産業プラザPiO 大展示ホール（東京都大田区南蒲田1-20-20）",details:"10:30開場・19:00終了（予定）。参加無料。\nhttps://www.nexyhub.jp/entry"});
@@ -112,7 +112,7 @@ const sel=(id,label,list,ph)=>`<div class="f"><label for="${id}">${label}</label
 const rad=(id,label,list,one,hp)=>`<fieldset class="f" id="${id}"><legend>${label}</legend><div class="opts ${one?"chips":""}">${list.map(([k,t])=>`<label class="opt"><input type="radio" name="${id}" value="${esc(k)}" ${String(v[id])===k?"checked":""}><span>${t}</span></label>`).join("")}</div>${hp?`<p class="hp">${hp}</p>`:""}</fieldset>`;
 const head=()=>`<ol class="steps">${["あなたのこと","来る理由","確認"].map((t,i)=>`<li class="${i<step?"on":""}" ${i===step-1?'aria-current="step"':""}>${i+1} ${t}</li>`).join("")}</ol>`;
 function form(){
-  const p=by?`<p class="note"><b>友だちの申込です。</b>友だち本人の情報を入れてください。本人の了解をもらってから申し込んでください。</p>`:"";
+  const p=by?`<p class="note"><b>友だちの申込です。</b>友だち本人の情報を入れてください。協賛企業に情報を共有することも伝えて、本人の了解をもらってから申し込んでください。</p>`:"";
   main.innerHTML=`<form class="card" id="fm" novalidate>${head()}${p}`+(step===1?`<h2 class="vh">あなたのこと</h2>
   <div class="two"><div class="f"><label for="name">名前<em>本名</em></label><input id="name" autocomplete="${by?"off":"name"}" maxlength="40" value="${esc(v.name)}" placeholder="山田 花子"></div>
   <div class="f"><label for="kana">ふりがな</label><input id="kana" autocomplete="off" maxlength="60" value="${esc(v.kana)}" placeholder="やまだ はなこ"></div>
@@ -121,16 +121,18 @@ function form(){
   <div class="f"><label for="email">メールアドレス<em>ない人は空欄</em></label><input id="email" type="email" inputmode="email" autocomplete="${by?"off":"email"}" autocapitalize="none" maxlength="254" value="${esc(v.email)}"><p class="hp">入場券と開催前のお知らせを送ります</p></div>
   <button class="btn o">次へ</button>`:step===2?`<h2 class="vh">来る理由</h2>
   ${rad("how","何で知りましたか<em>1つ</em>",HOWS.map(x=>[x,x]),1)}${rad("why","一番の目的<em>1つ</em>",WHYS.map(x=>[x,x]),1)}
+  ${by?"":`<div class="f"><label for="goal">どんな自分になりたいですか<em>任意</em></label><input id="goal" autocomplete="off" maxlength="60" value="${esc(v.goal)}" placeholder="例：やりたいことを人に話せる自分"></div>`}
   <div class="nav2"><button type="button" class="btn s" id="bk">戻る</button><button class="btn o">次へ</button></div>`:`<h2 class="vh">確認</h2>
   ${rad("photo","会場の写真・動画に写ってもよいですか",[["true","写ってもよい"],["false","写りたくない"]],0,"公式サイトやSNSで使います。写りたくない方には、当日目印をお渡しします")}
   ${v.grade==="高校1年"?rad("u16","いま15歳ですか",[["true","はい（15歳）"],["false","いいえ（16歳以上）"]]):""}
-  <div class="f" id="guard" hidden><label class="chk"><input type="checkbox" id="guardC" ${v.guard?"checked":""}><span>保護者と一緒に、申込の内容・個人情報の扱い・当日の注意事項を確認し、保護者が了解しました</span></label></div>
+  <div class="f" id="guard" hidden><label class="chk"><input type="checkbox" id="guardC" ${v.guard?"checked":""}><span>保護者と一緒に、申込の内容・協賛企業への情報の共有・当日の注意事項を確認し、保護者が同意しました</span></label></div>
   <div class="f"><label for="care">当日に必要な配慮<em>任意</em></label><input id="care" autocomplete="off" maxlength="200" value="${esc(v.care)}" placeholder="例：車いす、食物アレルギー"></div>
   <details><summary>個人情報の扱い</summary><ul>
   <li>申込の情報は、学生団体NEXYが管理します</li>
   <li>使いみちは、受付、入場・退場の記録、開催前後の連絡、当日の安全管理、来場者の傾向の集計です</li>
-  <li><b>大学生・社会人の方の名前・学校名・学年・メールアドレスは、NEXY SUMMIT 2027の協賛企業に共有します。</b>協賛企業は、イベント・採用・サービスなどの案内に使います。協賛企業の名前は<a href="/summit.html" target="_blank" rel="noopener">公式サイト</a>に掲載します</li>
-  <li>高校生以下、専門学校・高専の方と、友だちが代わりに申し込んだ方の情報は、協賛企業に共有しません。個人がわからない集計だけを報告します</li>
+  <li><b>申し込んだ方全員の名前・学校名・学年・メールアドレスを、NEXY SUMMIT 2027の協賛企業に共有します。</b>協賛企業は、イベント・採用・サービスなどの案内に使います。協賛企業の名前は<a href="/summit.html" target="_blank" rel="noopener">公式サイト</a>に掲載します</li>
+  <li>15歳以下の方の情報は、保護者の同意をもらったうえで共有します</li>
+  <li>「どんな自分になりたいか」の答えは、名前を出さずに、来場者の紹介や協賛企業への報告に使います</li>
   <li>共有をやめてほしいときは、info@nexyhub.jp にご連絡ください。ご連絡のあとは共有しません</li>
   <li>けがや急病などの緊急時は、必要な情報を保護者・医療機関・警察・消防に伝えることがあります</li>
   <li>データの保管とメールの送信には、外部のサービス（Vercel・Resend、いずれも米国の会社）を使います</li>
@@ -147,7 +149,7 @@ function form(){
   <li>天候・災害・感染症などのやむを得ない理由で、内容の変更や中止をすることがあります。その場合の交通費や宿泊費は、補償できません</li>
   <li>会場の設備や展示を壊したときは、修理の費用を負担していただくことがあります</li>
   <li>これらは、主催者の故意または過失による損害について、主催者の責任をなくすものではありません</li></ul></details>
-  ${SHARED.includes(v.grade)&&!by?`<p class="hp" style="margin:0 0 8px;font-weight:700;color:var(--navy)">名前・学校名・学年・メールアドレスを、協賛企業に共有します</p>`:""}
+  <p class="hp" style="margin:0 0 8px;font-weight:700;color:var(--navy)">名前・学校名・学年・メールアドレスを、協賛企業に共有します</p>
   <div class="f" id="agree"><label class="chk"><input type="checkbox" id="agreeC" ${v.agree?"checked":""}><span>個人情報の扱いと当日の注意事項を確認し、同意します</span></label></div>
   <div class="hp0" aria-hidden="true"><label>ここには何も入れないでください<input id="web" tabindex="-1" autocomplete="off"></label></div>
   <p class="bad" id="err" role="alert"></p><div class="nav2"><button type="button" class="btn s" id="bk">戻る</button><button class="btn o" id="go">申し込む</button></div>`)+`</form>${step===1&&tks().length?`<p class="center"><button class="lnk" id="mine">申込済みの入場券を見る</button></p>`:""}`;
@@ -156,7 +158,7 @@ function form(){
 }
 const isU16=()=>U16.includes(v.grade)||(v.grade==="高校1年"&&(document.querySelector("[name=u16]:checked")||{}).value==="true");
 function grab(){
-  for(const k of ["name","kana","grade","school","pref","email","care"])if($(k))v[k]=$(k).value.trim();
+  for(const k of ["name","kana","grade","school","pref","email","goal","care"])if($(k))v[k]=$(k).value.trim();
   for(const k of ["how","why","photo","u16"])if($(k)){const c=document.querySelector(`[name=${k}]:checked`);if(c)v[k]=k==="photo"||k==="u16"?c.value==="true":c.value}
   if($("agreeC")){v.agree=$("agreeC").checked;v.guard=isU16()&&$("guardC").checked}
   if(NOSCHOOL.includes(v.grade))v.school="";
