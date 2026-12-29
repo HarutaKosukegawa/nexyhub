@@ -8,16 +8,15 @@
 //   → 受付でQRを撮られても、名前を見たり取り消したりはできない。
 // Vercelの確認用環境（preview）では保存先を preview/ に分け、本番の申込と混ざらないようにする。
 import crypto from "node:crypto";
+import { TEXT } from "./_entry-text.js";
 
 const PRE = process.env.VERCEL_ENV === "preview" ? "preview/" : "";
 const SITE = () => (process.env.VERCEL_ENV === "preview" && process.env.VERCEL_URL ? "https://" + process.env.VERCEL_URL : "https://www.nexyhub.jp");
 const DAY = "2027-03-26", CLOSE_AT = Date.parse(DAY + "T17:00:00+09:00"); // 当日参加の人も同じ画面から申し込める
-// 受付の開け閉め：本番は環境変数 ENTRY_OPEN=1 を入れるまで申込を受けない。確認用環境（preview）とテストでは開いている
-const OPEN = () => process.env.ENTRY_OPEN === "1" || process.env.VERCEL_ENV === "preview" || !!process.env.SUMMIT_FS_DIR;
+// 受付の開け閉め：代表が「受付・名簿」の「設定」で切り替える（entry/config.json の open）。一度も切り替えていない間は、本番では閉じている
+const OPEN0 = () => process.env.ENTRY_OPEN === "1" || process.env.VERCEL_ENV === "preview" || !!process.env.SUMMIT_FS_DIR;
 const CAP = 10000; // いたずらで保存先があふれないための上限
 const GRADES = ["小学生", "中学1年", "中学2年", "中学3年", "高校1年", "高校2年", "高校3年", "専門学校・高専", "大学1年", "大学2年", "大学3年", "大学4年以上", "大学院", "社会人", "保護者", "教員", "その他"];
-const HOWS = ["友人・家族", "NEXYの運営メンバー", "登壇者・出展企業", "学校", "NEXYの過去のイベント", "Instagram", "X・TikTok", "Web検索", "その他"];
-const WHYS = ["同世代の挑戦している人と出会う", "大人・経営者と話す", "やりたいことを見つける", "仲間を探す・活動を広げる", "興味のあるテーマを学ぶ", "楽しそうだから", "付き添い・見学"];
 const PREFS = "北海道,青森県,岩手県,宮城県,秋田県,山形県,福島県,茨城県,栃木県,群馬県,埼玉県,千葉県,東京都,神奈川県,新潟県,富山県,石川県,福井県,山梨県,長野県,岐阜県,静岡県,愛知県,三重県,滋賀県,京都府,大阪府,兵庫県,奈良県,和歌山県,鳥取県,島根県,岡山県,広島県,山口県,徳島県,香川県,愛媛県,高知県,福岡県,佐賀県,長崎県,熊本県,大分県,宮崎県,鹿児島県,沖縄県,海外".split(",");
 const UNDER16 = ["小学生", "中学1年", "中学2年", "中学3年"];
 const ALPH = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
@@ -72,6 +71,30 @@ async function updateJ(k, fn, empty) {
     }
   }
   throw new Error("busy");
+}
+
+/* ---------------- 代表が画面から変える設定 ---------------- */
+// open＝受付の開け閉め、desk＝当日より前でも受付の運営が名前を見られるようにする、text＝画面の言葉、prev＝1つ前の言葉、past＝前に使っていた選択肢（入力の途中で変わっても申し込めるように）
+// 変えるたびに entry/config-log/ に残す。申込には、そのとき見えていた版の番号（cv）を残し、何に同意したかを後から確かめられるようにする
+const CF = `${PRE}entry/config.json`;
+let cfgC = { at: 0, d: null };
+async function cfg(fresh) {
+  if (!fresh && cfgC.d && Date.now() - cfgC.at < 10000) return cfgC.d;
+  try { cfgC = { at: Date.now(), d: (await readJ(CF)) || { v: 0 } }; } catch (e) { if (fresh || !cfgC.d) throw e; }
+  return cfgC.d;
+}
+const textOf = (c) => ({ ...TEXT, ...(c.text || {}), v: c.v || 0 });
+const isOpen = (c) => c.open ?? OPEN0();
+const uniq = (a) => [...new Set(a)];
+function cleanText(b) {
+  const one = (v, n) => str(v, n), many = (v, n, len) => uniq((Array.isArray(v) ? v : []).map((x) => str(x, len)).filter(Boolean)).slice(0, n);
+  const t = { note: String(b.note ?? "").replace(/\r/g, "").trim().slice(0, 200), howQ: one(b.howQ, 40), hows: many(b.hows, 15, 30), whyQ: one(b.whyQ, 40), whys: many(b.whys, 15, 30), goalOn: b.goalOn === true, goalQ: one(b.goalQ, 40), goalEx: one(b.goalEx, 40), priv: many(b.priv, 30, 400), rules: many(b.rules, 40, 400),
+    extras: (Array.isArray(b.extras) ? b.extras : []).slice(0, 3).map((x) => ({ id: /^[a-z0-9]{4,12}$/.test(x && x.id) ? x.id : crypto.randomBytes(4).toString("hex"), q: one(x && x.q, 40), opts: many(x && x.opts, 20, 30) })).filter((x) => x.q) };
+  if (!t.howQ || !t.whyQ || (t.goalOn && !t.goalQ)) return "質問の見出しが空です";
+  if (t.hows.length < 2 || t.whys.length < 2) return "選択肢は2つ以上入れてください";
+  if (!t.rules.length) return "当日の注意事項が空です";
+  if (!t.priv.some((x) => /協賛企業/.test(x) && /共有/.test(x) && /メールアドレス/.test(x))) return "個人情報の扱いには、名前やメールアドレスを協賛企業に共有することを書いてください。この説明がないと、共有の同意になりません";
+  return t;
 }
 
 /* ---------------- 小さな道具 ---------------- */
@@ -160,18 +183,20 @@ async function sendTicket(e, t, off) {
 const trySend = (e, t, off) => sendTicket(e, t, off).catch((x) => { console.error("entry mail", x && x.message); return false; });
 
 /* ---------------- 入力の確認 ---------------- */
-function clean(b) {
+function clean(b, c) {
+  const T = textOf(c), past = c.past || {}, ok = (k, x) => typeof x === "string" && (T[k].includes(x) || (past[k] || []).includes(x));
   const e = {
     name: str(b.name, 40), kana: kata2hira(str(b.kana, 60)), grade: b.grade, school: str(b.school, 60), pref: b.pref, email: normEmail(b.email),
-    how: b.how, why: b.why, photo: b.photo === true ? true : b.photo === false ? false : null, care: str(b.care, 200), goal: b.by ? "" : str(b.goal, 60),
+    how: b.how, why: b.why, photo: b.photo === true ? true : b.photo === false ? false : null, care: str(b.care, 200), goal: b.by || !T.goalOn ? "" : str(b.goal, 60), cv: Number.isInteger(b.cv) && b.cv >= 0 && b.cv <= T.v ? b.cv : T.v,
+    x: T.extras.map((q) => ({ q: q.q, a: str(b.x && b.x[q.id], 100) })).filter((q) => q.a),
   };
   if (!e.name) return ["名前を入れてください", "name"];
   if (!/^[ぁ-ゖー゛゜・\s]+$/.test(e.kana) && !(e.kana && /^[A-Za-z .'-]+$/.test(e.kana))) return ["ふりがなは、ひらがなで入れてください", "kana"];
   if (!GRADES.includes(e.grade)) return ["学年・区分を選んでください", "grade"];
   if (!PREFS.includes(e.pref)) return ["お住まいの都道府県を選んでください", "pref"];
   if (e.email && !validEmail(e.email)) return ["メールアドレスの形を確認してください", "email"];
-  if (!HOWS.includes(e.how)) return ["知ったきっかけを1つ選んでください", "how"];
-  if (!WHYS.includes(e.why)) return ["一番の目的を1つ選んでください", "why"];
+  if (!ok("hows", e.how)) return ["知ったきっかけを1つ選んでください", "how"];
+  if (!ok("whys", e.why)) return ["一番の目的を1つ選んでください", "why"];
   if (e.photo === null) return ["写真・動画への写り込みについて選んでください", "photo"];
   if (e.grade === "高校1年" && typeof b.u16 !== "boolean") return ["いま15歳かどうかを選んでください", "u16"];
   e.u16 = UNDER16.includes(e.grade) || (e.grade === "高校1年" && b.u16);
@@ -180,7 +205,7 @@ function clean(b) {
   e.share = true; // 協賛企業への共有は全員（申込画面に明記し、同意したうえで申し込む。15歳以下は保護者の同意も必須）
   return e;
 }
-const row = (e) => ({ n: e.name, k: e.kana, g: e.grade, s: e.school, p: e.pref, m: e.email, h: e.how, w: e.why, un: e.email && !e.mailAt && e.status === "ok" ? 1 : 0, ph: e.photo, sh: !!e.share, u: !!e.u16, c: e.care, gl: e.goal || "", r: e.ref || "", by: e.by || "", ap: e.app ? 1 : 0, d: e.day ? 1 : 0, st: e.status, at: e.at, me: refOf(e.id) });
+const row = (e) => ({ n: e.name, k: e.kana, g: e.grade, s: e.school, p: e.pref, m: e.email, h: e.how, w: e.why, un: e.email && !e.mailAt && e.status === "ok" ? 1 : 0, ph: e.photo, sh: !!e.share, u: !!e.u16, c: e.care, gl: e.goal || "", x: e.x || [], r: e.ref || "", by: e.by || "", ap: e.app ? 1 : 0, d: e.day ? 1 : 0, st: e.status, at: e.at, me: refOf(e.id) });
 
 // 名簿：1件ずつの申込（正本）のうち、前回から変わった分だけを読んで控えを更新する
 async function gather(prefix, index, map) {
@@ -262,6 +287,10 @@ async function start(req, b, e, f) {
   return enter(c, true);
 }
 
+const cfgView = (c) => ({ open: isOpen(c), openedAt: c.openedAt || 0, desk: !!c.desk, undo: !!c.prev, at: c.at || 0, text: textOf(c) });
+// 参加者には未成年が多いので、代表以外の運営が受付の画面で名前を見られるのは、当日か、代表が練習用に開けたときだけ
+const deskOK = async () => jstDay() === DAY || !!(await cfg()).desk;
+
 /* ---------------- 受け口 ---------------- */
 async function route(req) {
   const a = new URL(req.url).searchParams.get("a") || "";
@@ -269,9 +298,13 @@ async function route(req) {
   if (!s.ready) return err("保存先がまだ設定されていません", 503);
 
   if (req.method === "GET") {
-    if (a === "state") return json({ open: OPEN() && Date.now() < CLOSE_AT, closed: Date.now() >= CLOSE_AT, test: process.env.VERCEL_ENV === "preview" });
+    if (a === "state") {
+      const q = new URL(req.url).searchParams, c = await cfg(), st = { open: isOpen(c) && Date.now() < CLOSE_AT, closed: Date.now() >= CLOSE_AT, paused: !isOpen(c) && !!c.openedAt, test: process.env.VERCEL_ENV === "preview" };
+      if (q.get("lite")) return json(st, 200, { "cache-control": "public, max-age=0, s-maxage=15" }); // 公式サイトとアプリの申込ボタン用
+      return json({ ...st, text: textOf(c), ...(q.get("try") && (await role(req)) === "owner" ? { tryOk: true } : {}) });
+    }
     if (a === "mailrest") { // 定期実行（vercel.json の crons）：届けられなかった控えメールを送り直す。本人のアドレスに未送信の分を1通送るだけなので、だれが呼んでも害はない
-      if (!OPEN() || Date.now() - lastRest < 60000) return json({ ok: true });
+      if (Date.now() - lastRest < 60000) return json({ ok: true });
       lastRest = Date.now(); const all = await roster(); await discord(all).catch((x) => console.error("entry discord", x && x.message)); const rest = all.filter((x) => x.un && Date.now() - x.at > 120000).slice(0, 700), end = Date.now() + 200000; let n = 0;
       for (const x of rest) {
         if (Date.now() > end) break;
@@ -283,26 +316,32 @@ async function route(req) {
       await mailAlert(await roster()).catch((x) => console.error("entry alert", x && x.message));
       return json({ ok: true, n, left: rest.length - n });
     }
-    if (a !== "list" && a !== "role") return err("not found", 404);
+    if (!["list", "role", "config"].includes(a)) return err("not found", 404);
     const who = await role(req);
-    if (a === "role") return json({ role: who });
+    if (a === "role") return json({ role: who, desk: who === "owner" || (who && (await deskOK())) ? 1 : 0 });
     if (who !== "owner") return err("管理者だけが見られます", 403);
+    if (a === "config") { const c = await cfg(true); return json(cfgView(c)); }
     const day = /^\d{4}-\d{2}-\d{2}$/.test(new URL(req.url).searchParams.get("day") || "") ? new URL(req.url).searchParams.get("day") : jstDay() < DAY ? jstDay() : DAY; // 当日までは今日の分（練習で使えるように）
     const [rows, vs] = await Promise.all([roster(), visits(day)]), by = Object.fromEntries(vs.map((v) => [v.id, v.l]));
     return json({ day, rows: rows.map(({ _v, id, ...x }) => ({ ...x, id, v: by[id] || [] })) });
   }
   if (req.method !== "POST") return err("method", 405);
   if (!/^application\/json/.test(req.headers.get("content-type") || "")) return err("method", 415); // 他サイトのフォームからの送信を受けない
-  const raw = await req.text(); if (raw.length > 10000) return err("データが大きすぎます", 413);
+  const raw = await req.text(); if (raw.length > (a === "config" ? 60000 : 10000)) return err("データが大きすぎます", 413);
   let b; try { b = JSON.parse(raw || "{}"); } catch { return err("送信内容を読み取れませんでした"); }
   if (!b || typeof b !== "object") return err("送信内容を読み取れませんでした");
 
   if (a === "apply") {
-    if (!OPEN()) return err("参加申込はまだ始まっていません。開始は Instagram（@nexy.hub）でお知らせします", 403);
+    const c = await cfg(); let op = isOpen(c); if (!op) op = isOpen(await cfg(true)); // 開けた直後の取りこぼしを防ぐ
+    if (b.try) { // 代表が保存せずに試す
+      if ((await role(req)) !== "owner") return err("管理者だけが試せます。ログインしてください", 403);
+      const e = clean(b, c); return Array.isArray(e) ? err(e[0], 400, e[1]) : json({ tried: true });
+    }
+    if (!op) return err(c.openedAt ? "いまは申込の受付を止めています。再開は Instagram（@nexy.hub）でお知らせします" : "参加申込はまだ始まっていません。開始は Instagram（@nexy.hub）でお知らせします", 403);
     if (Date.now() >= CLOSE_AT) return err("申込の受付は終了しました", 409);
     if (b.web) return err("送信できませんでした", 400); // 人には見えない欄（自動送信よけ）
     if (tooMany(req)) return err("申込が集中しています。少し待ってもう一度お試しください", 429);
-    const e = clean(b); if (!Array.isArray(e) && jstDay() === DAY) e.day = 1; if (Array.isArray(e)) return err(e[0], 400, e[1]);
+    const e = clean(b, c); if (!Array.isArray(e) && jstDay() === DAY) e.day = 1; if (Array.isArray(e)) return err(e[0], 400, e[1]);
     const rid = /^[A-Za-z0-9]{16,40}$/.test(b.rid || "") ? hmac("rid:" + b.rid) : ""; // 同じ画面からの送り直しの目印
     const kf = keyFile(e), dup = await readJ(kf);
     if (dup) {
@@ -353,6 +392,30 @@ async function route(req) {
   // ---- ここから下は受付の運営だけ ----
   const who = await role(req);
   if (!who) return err("運営だけが使えます。ログインしてください", 403);
+  if (a === "config") { // 設定の保存（代表だけ）
+    if (who !== "owner") return err("管理者だけが変えられます", 403);
+    let bad = "", t = null;
+    if (b.text) { t = cleanText(b.text); if (typeof t === "string") return err(t); }
+    const c = await updateJ(CF, (d) => {
+      bad = "";
+      const swap = t || (b.undo && d.prev);
+      if (b.undo && !d.prev) { bad = "戻せる版がありません"; return false; }
+      if (swap) {
+        if (b.v !== (d.v || 0)) { bad = "ほかの画面で先に変更されています。開き直してから、もう一度変えてください"; return false; }
+        const cur = textOf(d); delete cur.v; const p = d.past || {};
+        d.past = { hows: uniq([...(p.hows || []), ...cur.hows]).slice(-60), whys: uniq([...(p.whys || []), ...cur.whys]).slice(-60) };
+        d.prev = cur; d.text = swap; d.v = (d.v || 0) + 1;
+      }
+      if (typeof b.open === "boolean") { d.open = b.open; if (b.open && !d.openedAt) d.openedAt = Date.now(); }
+      if (typeof b.desk === "boolean") d.desk = b.desk;
+      d.at = Date.now();
+    }, { v: 0 });
+    if (bad) return err(bad, 409);
+    cfgC = { at: Date.now(), d: c };
+    if (t || b.undo) await writeJ(`${PRE}entry/config-log/${c.v}.json`, { at: c.at, text: c.text }); else console.log("entry config", JSON.stringify({ open: c.open, desk: c.desk }));
+    return json(cfgView(c));
+  }
+  if (who !== "owner" && !(await deskOK())) return err("受付の画面は、当日（3月26日）に使えるようになります", 403);
   const card = (id, e, l) => ({ id, name: e.name ?? e.n, kana: e.kana ?? e.k, grade: e.grade ?? e.g, photo: e.photo ?? e.ph, care: e.care ?? e.c ?? "", status: e.status ?? e.st, log: l || [] });
   if (a === "scan") {
     const id = String(b.id || "").toUpperCase().replace(/^NX27:/, "").replace(/[^A-Z0-9]/g, ""), dir = b.dir === "out" ? "out" : "in";

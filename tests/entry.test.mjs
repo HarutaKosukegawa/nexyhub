@@ -101,6 +101,23 @@ fs.writeFileSync(DIR + "/db/mailcount.json", JSON.stringify({ day: "", n: 0 }));
 // 同じ場所からの大量送信・自動送信
 let last; for (let i = 0; i < 1001; i++) last = await call("apply", {}, "", "1.2.3.4"); assert.equal(last.s, 429);
 assert.equal((await call("apply", { ...base, name: "機械", web: "x" })).s, 400);
+// 代表が画面から変える設定：代表だけ・開け閉め・選択肢・追加の質問・同意の説明・1つ前に戻す・試し
+{ const c = (b, ck = OWN) => call("config", b, ck), G = async (q, ck = "") => (await mod.GET({ url: "https://x/api/entry?a=" + q, method: "GET", headers: hd(ck) })).json(), T = (await G("config", OWN)).text; now += 20000;
+  assert.equal((await c({ open: false }, "")).s, 403); assert.equal((await c({ open: false }, STAFF)).s, 403); assert.ok((await G("config", STAFF)).error);
+  fs.writeFileSync(DIR + "/db/staff.json", JSON.stringify({ staff: { "staff@example.com": { role: "staff" } } })); assert.equal((await c({ open: false }, STAFF)).s, 403); assert.ok((await G("config", STAFF)).error);
+  // 運営は、当日か代表が開けたときだけ名前を見られる
+  assert.equal((await call("find", { q: "やまだ" }, STAFF)).s, 403); assert.equal((await call("scan", { id: "NX27:" + A2.j.ticket.id }, STAFF)).s, 403); assert.equal((await G("role", STAFF)).desk, 0);
+  await c({ desk: true }); assert.equal((await call("find", { q: "やまだ" }, STAFF)).s, 200); await c({ desk: false }); assert.equal((await call("find", { q: "やまだ" }, STAFF)).s, 403); assert.equal((await call("find", { q: "やまだ" }, OWN)).s, 200);
+  assert.equal((await c({ open: false })).j.open, false); assert.equal((await call("apply", { ...base, name: "停止中" })).s, 403); assert.equal((await G("state")).open, false);
+  // 閉じていても、代表は保存せずに試せる。ほかの人は試せない
+  const n0 = files("entry/p").length; assert.equal((await call("apply", { ...base, name: "試し", try: 1 }, OWN)).j.tried, true); assert.equal((await call("apply", { ...base, name: "試し", try: 1 }, STAFF)).s, 403); assert.equal(files("entry/p").length, n0);
+  assert.equal((await G("state&try=1", OWN)).tryOk, true); assert.ok(!("tryOk" in (await G("state&try=1", STAFF))));
+  assert.equal((await c({ open: true })).j.open, true); assert.equal((await G("state&lite=1")).open, true); assert.ok(!(await G("state&lite=1")).text);
+  const N = { ...T, hows: [...T.hows.filter((x) => x !== "学校"), "先生の紹介"], extras: [{ q: "話を聞きたい分野", opts: ["AI", "ものづくり"] }] }, w = await c({ v: T.v, text: N }); assert.equal(w.s, 200, JSON.stringify(w.j)); const id = w.j.text.extras[0].id;
+  assert.equal((await c({ v: T.v, text: N })).s, 409); assert.equal((await c({ v: w.j.text.v, text: { ...N, priv: ["情報は大切にします"] } })).s, 400); assert.equal((await c({ v: w.j.text.v, text: { ...N, hows: ["1つ"] } })).s, 400);
+  assert.equal((await call("apply", { ...base, name: "新しい選択肢", how: "先生の紹介", x: { [id]: "AI", zz: "x" } })).s, 200); assert.equal((await call("apply", { ...base, name: "入力の途中だった人", how: "学校", cv: T.v })).s, 200); assert.equal((await call("apply", { ...base, name: "知らない選択肢", how: "x" })).s, 400);
+  now += 30000; const rs = (await list(OWN)).j.rows, a1 = rs.find((r) => r.n === "新しい選択肢"); assert.deepEqual(a1.x, [{ q: "話を聞きたい分野", a: "AI" }]); assert.equal(JSON.parse(fs.readFileSync(`${DIR}/entry/p/${a1.id}.json`)).cv, w.j.text.v); assert.ok(fs.existsSync(`${DIR}/entry/config-log/${w.j.text.v}.json`));
+  const u = await c({ v: w.j.text.v, undo: true }); assert.deepEqual(u.j.text.hows, T.hows); assert.deepEqual(u.j.text.extras, []); fs.rmSync(DIR + "/entry/config.json"); fs.rmSync(DIR + "/db/staff.json"); now += 20000; }
 // 受付前は閉じている／前日で締め切る
 const dir = process.env.SUMMIT_FS_DIR; now = Date.parse("2027-03-26T12:00:00+09:00"); assert.equal((await call("apply", { ...base, name: "当日" })).s, 200);
 const OWN2 = sign({ e: "owner@example.com", x: now + 9e9 }), ST = sign({ e: "staff@example.com", x: now + 9e9 }); assert.equal((await list(OWN2)).j.rows.find((r) => r.n === "当日").d, 1);

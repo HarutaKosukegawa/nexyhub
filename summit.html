@@ -1286,7 +1286,7 @@ window.SUMMIT = {
   target: { text: "中学生・高校生・大学生" },
   price:  { text: "無料" },
   links: {
-    entry:     "",           // TODO: 本申込フォーム（Googleフォーム）のURL
+    entry:     "",           // 空のままでよい。申込画面（/entry）が受付中かどうかを見て、ボタンが自動で切り替わる
     recommend: "",           // TODO: 登壇者の推薦フォーム
     sponsor:   "mailto:info@nexyhub.jp?subject=NEXY%20SUMMIT%202027%20%E5%8D%94%E8%B3%9B%E3%81%AE%E3%81%94%E7%9B%B8%E8%AB%87",
     instagram: "https://www.instagram.com/nexy.hub/"
@@ -1703,7 +1703,7 @@ window.SUMMIT = {
         </ul>
       </div>
       <div class="slot form-slot" id="formSlot">
-        <div><p>申込フォームは2027年1月に、このページに掲載します。開始のお知らせはInstagramで行います</p>
+        <div><p class="js-entry-slot">申込フォームは2027年1月に、このページに掲載します。開始のお知らせはInstagramで行います</p>
         <a class="btn btn-primary btn-arrow js-cta-direct" href="#"><span class="js-cta-label">参加を申し込む（無料）</span></a></div>
       </div>
     </div>
@@ -1863,11 +1863,21 @@ window.SUMMIT = {
     2: { label: '受付は終了しました', link: '', title: '申込の受付は終了しました', note: '' }
   };
   if (S.phase === 1 && !S.links.entry) phases[1] = { label: '申込は2027年1月開始予定', link: '', title: '申込は2027年1月に開始します', note: '開始したらInstagramでお知らせします' };
-  var P = phases[S.phase] || phases[1];
+  function cta(P) {
   document.querySelectorAll('.js-cta-label').forEach(function (el) { el.textContent = P.label; });
   document.querySelectorAll('.js-cta-note').forEach(function (el) { el.textContent = P.note; });
   var t = document.querySelector('.js-entry-title'); if (t) t.textContent = P.title;
-  document.querySelectorAll('.js-cta-direct').forEach(function (a) { if (P.link) { a.href = P.link; a.target = '_blank'; a.rel = 'noopener'; } else if (S.links.instagram) { a.href = S.links.instagram; a.target = '_blank'; a.rel = 'noopener'; } });
+  var sl = document.querySelector('.js-entry-slot'); if (sl && P.slot) sl.textContent = P.slot;
+  document.querySelectorAll('.js-cta-direct').forEach(function (a) { if (P.link) { a.href = P.link; if (P.link.charAt(0) !== '/') { a.target = '_blank'; a.rel = 'noopener'; } else { a.removeAttribute('target'); } } else if (S.links.instagram) { a.href = S.links.instagram; a.target = '_blank'; a.rel = 'noopener'; } });
+  }
+  cta(phases[S.phase] || phases[1]);
+  // 受付の開け閉めは、代表が「受付・名簿」の設定で切り替える
+  if (window.fetch) fetch('/api/entry?a=state&lite=1').then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
+    if (!j) return;
+    if (j.open) cta({ label: '参加を申し込む（無料）', link: '/entry', title: '参加を申し込む', note: '申込は約1分で完了します。参加費は無料です', slot: '入場券のQRコードが、申込のあとすぐに画面に出ます。スマートフォンから申し込めます' });
+    else if (j.closed) cta({ label: '受付は終了しました', link: '', title: '申込の受付は終了しました', note: '', slot: 'たくさんのお申し込みをありがとうございました' });
+    else if (j.paused) cta({ label: '申込は一時停止中', link: '', title: '申込の受付を一時停止しています', note: '再開するときはInstagramでお知らせします', slot: '再開するときは、Instagramでお知らせします' });
+  }).catch(function () {});
   document.querySelectorAll('.js-link').forEach(function (a) { var l = S.links[a.getAttribute('data-link')]; if (l) { a.href = l; if (l.indexOf('http') === 0) { a.target = '_blank'; a.rel = 'noopener'; } } });
   if (S.phase === 1 && S.links.entry && /docs\.google\.com\/forms/.test(S.links.entry)) {
     var src = S.links.entry.replace(/\/viewform.*$/, '/viewform?embedded=true');
