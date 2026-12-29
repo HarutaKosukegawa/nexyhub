@@ -380,6 +380,15 @@ main{padding:0 16px 16px}
 .codeimg{display:block;width:100%;max-width:340px;margin:12px auto 0;border-radius:14px}
 .codeok{display:flex;gap:10px;align-items:flex-start;margin-top:12px;font-size:14px;font-weight:700}.codeok input{width:22px;height:22px;flex:none;accent-color:var(--orange)}
 .codesec{border:2px solid var(--orange)!important}
+.codebtn{flex:none;display:inline-flex;align-items:center;gap:5px;min-height:40px;padding:0 11px;border-radius:999px;background:var(--orange);color:#fff;font-size:12px;font-weight:900;white-space:nowrap}.codebtn svg{width:17px;height:17px}
+@media (max-width:350px){.codebtn{padding:0 9px}.codebtn svg{display:none}}
+.barR.tight .codebtn{padding:0 9px}.barR.tight .codebtn svg{display:none}
+@media (max-width:350px){.bar .brand img{height:20px}.bar .brand span{font-size:16px}}
+@media (max-width:400px){.bar:has(.tight) .brand img{height:18px}.bar:has(.tight) .brand span{font-size:15px}.bar:has(.tight){gap:4px;padding:0 6px 0 10px}.tight .ibtn{width:36px}}
+.shot{margin:4px 0 0;background:var(--orange);color:#fff;border-radius:20px;padding:16px 14px 18px;text-align:center}
+.shot .shotc{display:flex;align-items:baseline;justify-content:center;gap:6px;font-size:22px;font-weight:900;line-height:1}.shot .shotc b{color:#fff;font-family:var(--display);font-size:84px;font-weight:900;line-height:.95;min-width:1.15em;font-variant-numeric:tabular-nums}
+.shot p{margin:8px 0 0;font-size:23px;font-weight:900;line-height:1.35}.shot .bar10{height:8px;border-radius:99px;background:rgba(255,255,255,.35);overflow:hidden;margin-top:14px}.shot .bar10 i{display:block;height:100%;width:100%;background:#fff;border-radius:99px;transition:width 1s linear}
+.shot.end{background:var(--teal-deep)}
 .pf-2{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:8px}
 .pf-c{border-radius:14px;padding:10px 12px;background:var(--surface-2);min-width:0}
 .pf-c small{display:block;font-size:11px;font-weight:900;letter-spacing:.04em;margin-bottom:3px}
@@ -752,6 +761,7 @@ body{line-break:strict;word-break:auto-phrase}
 .mg-team h3 span{font-size:11.5px;font-weight:700;color:var(--muted)}
 @keyframes mgFlash{0%,100%{background:transparent}30%{background:var(--orange-tint)}}.mg-flash{animation:mgFlash 1.4s ease}
 .ig-in{display:flex;align-items:center;border:1.5px solid var(--line);border-radius:12px;background:var(--surface);padding-left:12px}.ig-in span{font-weight:900;color:var(--muted)}.ig-in input{border:0!important;background:transparent!important;flex:1;min-width:0}
+.bd-mon{font-size:15px;font-weight:900;margin:18px 0 0}.bd-mon small{font-size:12px;color:var(--muted);font-weight:700;margin-left:6px}
 .bd-list{display:grid;gap:6px;margin-top:8px}
 .bd-row{display:grid;grid-template-columns:auto 1fr auto;gap:10px;align-items:center;padding:8px 12px;border-radius:12px;background:var(--surface);border:1.5px solid var(--line);text-align:left;font:inherit;color:inherit;cursor:pointer}
 .bd-row.week{background:#FFF1DC;border-color:#F2A33A}.bd-row.today{background:#F2A33A;border-color:#F2A33A;color:#3a2200}
@@ -1704,9 +1714,11 @@ function renderSub(){
 const PLUS='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6"><path d="M12 5v14M5 12h14"/></svg>';
 const BELL='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M6 16V11a6 6 0 0112 0v5l1.5 2h-15z"/><path d="M10 20.5a2 2 0 004 0"/></svg>';
 const SHIELD='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 3l7 3v5c0 4.5-3 8.3-7 10-4-1.7-7-5.5-7-10V6z"/><path d="M9 12l2 2 4-4"/></svg>';
+const KEY='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="15" r="4.5"/><path d="M11.5 11.5L20 3M16 7l3 3"/></svg>';
 function renderBar(){const mine=myProfile();const u=unread();
   $("barR").className="barR"+(isAdmin?" tight":"");
   $("barR").innerHTML=`${isAdmin?`<button class="ibtn ${tab==="admin"?"on":""}" data-tab="admin" aria-label="管理画面">${SHIELD}</button>`:""}
+    ${mine&&myCode?`<button class="codebtn" data-showcode="1" aria-label="引き継ぎコードを見る">${KEY}コード</button>`:""}
     <button class="ibtn" data-notices="1" aria-label="お知らせ${u?"（未読"+u+"件）":""}">${BELL}${u?`<span class="nb">${u}</span>`:""}</button>
     ${mine?`<button class="mebtn" data-tab="my" aria-label="マイページを開く"><span class="lbl">マイページ</span>${avatar(mine,"")}</button>`:`<button class="regbtn" data-reg="1">${PLUS}<span><span class="lbl2">メンバー</span>登録</span></button>`}`}
 let lastTab=null,popId=null;
@@ -1805,19 +1817,19 @@ async function onSave(e){
   if(myProfile())v.open=!!myProfile().open;
   const payload={profile:v,prefs:{plan:[...fav],talk:[...talk],met,seen:noticeSeen}};if(photoChanged)payload.photo=draftPhoto||"";
   try{const r=await api("register",payload);setMe(r);photoChanged=false;await loadPeople();pcardLink();
-    closeSheet();tab="people";render();if(r.created)setTimeout(()=>showCode(true),260);else toast(isNew?"登録しました":"保存しました");}
+    closeSheet();tab="people";render();if(r.created){lsSet("nexy27-codewait","1");setTimeout(showShot,260)}else toast(isNew?"登録しました":"保存しました");}
   catch(x){btn.disabled=false;btn.textContent="もう一度保存する";err.textContent=x.message}
 }
 
 /* ---------- events ---------- */
 document.addEventListener("click",async e=>{
   if(e.target.closest("a[href]"))return;
-  if(e.target.matches(".scrim")||e.target.closest("[data-close]")){closeSheet();return}
+  if(e.target.matches(".scrim")||e.target.closest("[data-close]")){if(!document.querySelector("#sheetRoot .shot"))closeSheet();return}
   const t=e.target.closest("[data-staff-add],[data-staff-rm],[data-staff-rm-yes],[data-mapzoom],[data-restore],[data-showcode],[data-codeimg],[data-copycode],[data-admlogin],[data-admlogout],[data-a2hs],[data-notices],[data-adm-kind],[data-adm-check],[data-adm-back],[data-adm-send],[data-adm-ndel],[data-adm-ndel-yes],[data-adm-pdel],[data-adm-pdel-yes],[data-preview],[data-vfocus],[data-okswitch],[data-jump],[data-ai],[data-aiq],[data-tab],[data-pv],[data-theme-go],[data-pf],[data-kf],[data-show],[data-unshow],[data-mv],[data-now],[data-star],[data-star2],[data-open],[data-zone],[data-ptag],[data-talk],[data-talk2],[data-met],[data-metq],[data-person],[data-reg],[data-rmphoto],[data-delask],[data-delme],[data-modask],[data-moddel],[data-pclogin]");if(!t)return;
   const d=t.dataset;
   if(d.pclogin){pcFromMy=true;closeSheet();tab="staff";render();window.scrollTo(0,0);return}
   if(d.restore){openRestore();return}
-  if(d.showcode){showCode(false);return}
+  if(d.showcode){showCode();return}
   if(d.codeimg){try{const u=codeImage();$("codeImgBox").innerHTML=`<img class="codeimg" src="${u}" alt="引き継ぎコードの画像"><p class="note" style="text-align:center;margin-top:6px">スマホは画像を長押しして「写真に保存」。パソコンは下のボタンで保存できます。</p><a class="btn s full codedl" download="NEXY_引き継ぎコード.png" href="${u}" style="margin-top:6px;width:100%">画像をダウンロード</a>`}catch(x){toast("画像にできませんでした。スクリーンショットしてください")}return}
   if(d.copycode){const c=myCode||"";try{await navigator.clipboard.writeText(c);toast("コードをコピーしました")}catch(x){const el=$("codeTxt");if(el){const r=document.createRange();r.selectNodeContents(el);const sl=getSelection();sl.removeAllRanges();sl.addRange(r)}toast("コードを長押ししてコピーしてください")}return}
   if(d.admlogin){openAdminLogin();return}
@@ -1867,7 +1879,7 @@ document.addEventListener("click",async e=>{
   else if(d.person){openPerson(d.person)}
   else if(d.rmphoto){draftPhoto="";photoChanged=true;const pv=$("phPrev");const sp=document.createElement("span");sp.className="av m";sp.id="phPrev";sp.textContent=($("fName").value||"?").charAt(0);pv.replaceWith(sp);t.remove()}
   else if(d.delask){openRegister(true)}
-  else if(d.delme){try{await api("delete_me",{});meP=null;uid=null;myCode=null;lsDel("nexy27-code");await loadPeople();closeSheet();render();toast("カードを削除しました")}catch(x){$("fErr").textContent=x.message}}
+  else if(d.delme){try{await api("delete_me",{});meP=null;uid=null;myCode=null;lsDel("nexy27-code");lsDel("nexy27-codewait");await loadPeople();closeSheet();render();toast("カードを削除しました")}catch(x){$("fErr").textContent=x.message}}
   else if(d.modask){openPerson(d.modask,true)}
   else if(d.moddel){try{await api("person_delete",{id:d.moddel});talk.delete(d.moddel);savePrefs();closeSheet();await loadPeople();toast("削除しました")}catch(x){toast(x.message)}}
 });
@@ -1878,7 +1890,7 @@ document.addEventListener("input",e=>{if(e.target.id==="sq"){const r=$("sqRes");
   else if(e.target.id==="aT")admTitle=e.target.value;else if(e.target.id==="aB")admBody=e.target.value;
   else if(e.target.id==="aQ"){admQ=e.target.value.trim();const pos=e.target.selectionStart;renderMain();const q=$("aQ");if(q){q.focus();try{q.setSelectionRange(pos,pos)}catch(x){}}}});
 document.addEventListener("keydown",e=>{
-  if(e.key==="Escape"){closeSheet();closeShow()}
+  if(e.key==="Escape"){if(!document.querySelector("#sheetRoot .shot"))closeSheet();closeShow()}
   const d=e.target.dataset||{};
   if((e.key==="Enter"||e.key===" ")&&(d.open||d.zone||d.person)&&!e.target.matches("button")){e.preventDefault();e.target.dispatchEvent(new MouseEvent("click",{bubbles:true}))}
 });
@@ -2377,7 +2389,7 @@ function vStaffMain(){
   if(me().m.team==="none"&&!sv.skipTeam)return stTeamGate();
   if(sv.view==="edit"&&document.querySelector("[data-ek]")&&stM(sv.id))stCollect(stM(sv.id));
   const w=me();
-  const nav=[["list","チーム"],...(w.k!=="mem"?[["import","1on1で更新"]]:[]),["perm","できること"],...(w.k==="rep"?[["settings","メンバー管理"]]:[])];
+  const nav=[["list","チーム"],["bd","誕生日"],...(w.k!=="mem"?[["import","1on1で更新"]]:[]),["perm","できること"],...(w.k==="rep"?[["settings","メンバー管理"]]:[])];
   const cur=sv.view==="person"||sv.view==="edit"?(sv.id===w.id?"mine":"list"):sv.view;
   const top=`<div class="st-top">${stLoginBar()}<button class="btn o st-mine" data-st="go" data-k="mine">${stAv(w.m,"s")}マイページ</button></div>
   <div class="st-nav" role="tablist">${nav.map(([k,l])=>`<button role="tab" aria-selected="${cur===k}" data-st="go" data-k="${k}">${l}</button>`).join("")}</div>`;
@@ -2386,6 +2398,7 @@ function vStaffMain(){
   else if(sv.view==="edit")body=stEdit(stM(sv.id));
   else if(sv.view==="import")body=w.k!=="mem"?stImport():stNo();
   else if(sv.view==="settings")body=w.k==="rep"?stSettings():stNo();
+  else if(sv.view==="bd")body=stBirthdays();
   else if(sv.view==="perm")body=stPerm();
   else if(sv.view==="mine")body=stMine();
   else body=stList();
@@ -2530,6 +2543,14 @@ function bdDays(bd){const x=/^(\d{2})-(\d{2})$/.exec(bd||"");if(!x)return null;c
 function stBdSoon(list){const has=list.filter(m=>m.bd);const soon=has.map(m=>({m,d:bdDays(m.bd)})).filter(x=>x.d!==null&&x.d<=60).sort((a,b)=>a.d-b.d||(a.m.kana||a.m.name).localeCompare(b.m.kana||b.m.name,"ja"));
   return `<section class="panel bd-soon" style="margin-top:12px"><div class="mg-head"><b style="font-size:14px">誕生日が近い人</b><span class="note">今日から60日以内・登録済み ${has.length}/${list.length}人</span></div>
     ${soon.length?`<div class="bd-list">${soon.map(({m,d})=>{const T=TEAMS[m.team]||{n:"チーム未定",c:"var(--muted)"};return `<button class="bd-row${d===0?" today":d<=7?" week":""}" data-st="mgjump" data-id="${m.id}">${stAv(m,"s")}<span class="bd-nm"><b>${esc(m.name)}</b><small style="color:${T.c}">${esc(T.n)}</small></span><span class="bd-dt"><b>${bdText(m.bd)}</b><small>${d===0?"今日":`あと${d}日`}</small></span></button>`}).join("")}</div>`:`<p class="note" style="margin-top:6px">${has.length?"60日以内に誕生日の人はいません。":"まだ誰も登録されていません。下の一覧で、それぞれの行に誕生日を入れられます。"}</p>`}</section>`}
+// みんなの誕生日（確定した運営メンバー全員が見られる）：今月から順に、月ごとに並べる
+function stBirthdays(){const w=me(),all=visibleMembers(),has=all.filter(m=>bdDays(m.bd)!==null);const now=new Date().getMonth();
+  const row=m=>{const d=bdDays(m.bd),T=TEAMS[m.team]||{n:"チーム未定",c:"var(--muted)"};return `<button class="bd-row${d===0?" today":d<=7?" week":""}" data-st="open" data-id="${m.id}">${stAv(m,"s")}<span class="bd-nm"><b>${esc(m.name)}</b><small style="color:${d===0?"inherit":T.c}">${esc(T.n)}</small></span><span class="bd-dt"><b>${bdText(m.bd)}</b><small>${d===0?"今日":d>330?"":`あと${d}日`}</small></span></button>`};
+  const months=[...Array(12)].map((_,i)=>(now+i)%12+1).map(mo=>[mo,has.filter(m=>+m.bd.slice(0,2)===mo).sort((a,b)=>a.bd.localeCompare(b.bd)||(a.kana||a.name).localeCompare(b.kana||b.name,"ja"))]).filter(x=>x[1].length);
+  return `<section style="margin-top:14px"><div class="mg-head"><b style="font-size:18px">みんなの誕生日</b><span class="note">登録済み ${has.length}/${all.length}人</span></div>
+    ${w.m.bd?"":`<button class="btn o" data-st="go" data-k="mine" style="width:100%;min-height:48px;margin-top:10px">自分の誕生日を登録する</button>`}
+    ${months.map(([mo,ms])=>`<h3 class="bd-mon">${mo}月<small>${ms.length}人</small></h3><div class="bd-list">${ms.map(row).join("")}</div>`).join("")||`<div class="sec empty"><span>まだ誰も登録していません。</span></div>`}
+    <p class="note" style="margin-top:14px">運営メンバーだけに見えます。登録や変更は、それぞれのマイページからできます。</p></section>`}
 function stSettings(){
   const row=m=>{const n=TF.filter(f=>f[2]!=="grow"&&!(m.f[f[0]]&&m.f[f[0]].v)).length;
     return `<div class="st-row" id="mg-${m.id}">${stAv(m,"s")}<div><b>${esc(m.name)}</b> <span class="lyr lyr-${isMgrRole(m.role)?"mgr":"mem"}">${LAYER[isMgrRole(m.role)?"mgr":"mem"]}</span> ${m.conf?"":'<span class="dr">保留</span>'}
@@ -2665,15 +2686,31 @@ return vStaffMain;
 document.querySelector(".app").classList.add("boot");setTimeout(()=>document.querySelector(".app").classList.remove("boot"),1400);
 render();
 /* ---------- code, restore, admin login, add to home ---------- */
-function showCode(isNew){if(!myCode)return;
-  openSheet(`<h3>${isNew?"登録できました":"引き継ぎコード"}</h3>
+function showCode(){if(!myCode)return;
+  openSheet(`<h3>引き継ぎコード</h3>
     <div class="codewarn"><b>この画面を、今すぐスクリーンショットしてください</b><span>機種変更・別のブラウザ・履歴を消したときは、このコードでしか戻れません。運営も代わりに調べられません。</span></div>
     <div class="codebox big"><small>あなたの引き継ぎコード</small><span id="codeTxt">${esc(myCode)}</span></div>
     <div class="acts"><button class="btn o" data-codeimg="1">画像にして保存</button><button class="btn s" data-copycode="1">コピーする</button></div>
-    <div id="codeImgBox"></div>
-    ${isNew?`<label class="codeok"><input type="checkbox" id="codeOk"><span>スクリーンショットか画像で保存しました</span></label><button class="btn p full" id="codeDone" data-close="1" disabled style="margin-top:10px;width:100%">保存したので閉じる</button>`:`<div class="acts"><button class="btn s full" data-close="1">閉じる</button></div>`}
-    <p class="note" style="margin-top:10px">このコードを人に教えると、あなたのカードを編集できてしまいます。人には見せないでください。</p>`,"引き継ぎコード");
-  const ok=$("codeOk");if(ok)ok.addEventListener("change",()=>{$("codeDone").disabled=!ok.checked})}
+    <div id="codeImgBox"></div><div class="acts"><button class="btn s full" data-close="1">閉じる</button></div>
+    <p class="note" style="margin-top:10px">このコードを人に教えると、あなたのカードを編集できてしまいます。人には見せないでください。</p>`,"引き継ぎコード")}
+// 登録した直後：10秒の秒読みでスクショをうながす。「撮りました」を押すまで閉じられず、途中でページを閉じた人には次に開いたときもう一度出す
+const SHOT_SEC=10;let shotTimer=0;
+function showShot(){if(!myCode)return;clearInterval(shotTimer);
+  openSheet(`<div class="shot" id="shotBox"><div class="shotc">あと<b id="shotN">${SHOT_SEC}</b>秒で</div><p>スクショを撮ってください！！！</p><div class="bar10"><i id="shotBar"></i></div></div>
+    <div class="codebox big"><small>あなたの引き継ぎコード</small><span id="codeTxt">${esc(myCode)}</span></div>
+    <p class="note" style="margin-top:10px;font-weight:700">スマホを変えたときなどは、このコードがないと自分のカードに戻れません。人には見せないでください。</p>
+    <button class="btn o" id="shotDone" disabled style="margin-top:12px;width:100%;min-height:52px">スクショを撮りました</button>
+    <button class="btn s" id="shotAgain" hidden style="margin-top:8px;width:100%">まだ撮れていない（もう一度10秒）</button>
+    <div class="acts"><button class="btn s" data-codeimg="1">画像にして保存</button><button class="btn s" data-copycode="1">コピーする</button></div>
+    <div id="codeImgBox"></div>`,"引き継ぎコードのスクリーンショット");
+  const x=document.querySelector("#sheetRoot .sheet .x");if(x)x.remove();
+  $("shotDone").onclick=()=>{clearInterval(shotTimer);lsDel("nexy27-codewait");closeSheet();toast("右上の「コード」からいつでも見られます")};
+  $("shotAgain").onclick=showShot;
+  const end=Date.now()+SHOT_SEC*1000;requestAnimationFrame(()=>{const b=$("shotBar");if(b)b.style.width=(100-100/SHOT_SEC)+"%"});
+  shotTimer=setInterval(()=>{const box=$("shotBox");if(!box){clearInterval(shotTimer);return}
+    const n=Math.max(0,Math.ceil((end-Date.now())/1000));
+    if(n>0){$("shotN").textContent=n;$("shotBar").style.width=((n-1)/SHOT_SEC*100)+"%";return}
+    clearInterval(shotTimer);box.classList.add("end");box.innerHTML="<p style=\"margin:0\">スクショは撮れましたか？</p>";$("shotDone").disabled=false;$("shotAgain").hidden=false},200)}
 function codeImage(){const c=document.createElement("canvas");c.width=1080;c.height=1350;const g=c.getContext("2d");
   g.fillStyle="#02102B";g.fillRect(0,0,1080,1350);g.fillStyle="#40BCB8";g.beginPath();g.arc(980,120,260,0,7);g.fill();
   const f=(w,z)=>`${w} ${z}px "Noto Sans JP","Hiragino Sans",sans-serif`;g.textAlign="center";
@@ -2752,6 +2789,7 @@ async function boot(){
       try{localStorage.setItem("nexy27-plan",JSON.stringify([...fav]));localStorage.setItem("nexy27-talk",JSON.stringify([...talk]));localStorage.setItem("nexy-met",JSON.stringify(met))}catch(e){}}
   }catch(e){apiOK=e.status===0?null:false;apiSetup=e.status===503}
   await Promise.all([loadPeople(),loadNotices()]);
+  if(lsGet("nexy27-codewait")&&myCode&&!document.querySelector("#sheetRoot .scrim"))showShot();
   pcardSync().then(ok=>{if(ok&&tab==="my")render()});
   setInterval(()=>{if(!document.hidden)loadNotices()},90000);
   setInterval(()=>{if(!document.hidden&&(tab==="people"||tab==="admin"))loadPeople()},180000);
