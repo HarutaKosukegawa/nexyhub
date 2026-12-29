@@ -5,6 +5,8 @@
 //   prefs/<id>.json  各参加者の予定・話したい人・既読
 //   photos/<id>.jpg  顔写真
 // 参加者の本人確認：登録時に発行する「引き継ぎコード」をCookie(nx)に保存。idはコードのハッシュ。
+//   link/<hash>.json メールで戻るための対応表（メールのハッシュ → 暗号化した引き継ぎコード）。アドレスそのものは保存しない
+//   db/came-<ev>.json / came/<id>.json  会場QRで参加を記録した人（一覧は同じ回に来た人だけに返す）
 //   db/staff.json    運営メンバー（メールアドレス → 名前・役割）
 //   auth/<hash>.json 運営ログイン用の6桁コード（10分で失効・5回まで）
 // 運営：メールアドレスに届く6桁コードでログインし、署名付きCookie(nxa)を保存（30日）。
@@ -235,6 +237,51 @@ const publicPerson = (id, p) => ({ id, name: p.name, title: p.title, doing: p.do
 const PEOPLE = "db/people.json", NOTICES = "db/notices.json";
 const EMPTY_PEOPLE = { people: {} }, EMPTY_NOTICES = { notices: [] };
 
+// 会場QRのイベント。QRの合言葉はハッシュだけを置く（このリポジトリは公開のため、元の合言葉は書かない）
+const EVS = {
+  yoru0117: { day: "2027-01-17", h: "c2b0ecdaa9268afc42911fe3266b580c583d2f413e79c4d70e2f292980a3ec98" },
+  yoru0221: { day: "2027-02-21", h: "4ee2ad676f2a0d0880b1da4c3c3f7822f69d5fd454e1e414f52f66892e8fbc20" },
+  yoru0313: { day: "2027-03-13", h: "0d725fb59a52fd8fac2eb7c168cfabf9cdcc3c97f225b084999a2816a7060a2e" },
+  summit27: { day: "2027-03-26", h: "45d17eff573090720ce3465e94f2a95340b030fefb6314faab340fb0b559f4fb" },
+};
+const isEv = (e) => Object.hasOwn(EVS, String(e));
+const evKeyOk = (e, k) => { const a = Buffer.from(crypto.createHash("sha256").update("nexy-ev:" + e + ":" + String(k || "")).digest("hex")), b = Buffer.from(EVS[e].h); return a.length === b.length && crypto.timingSafeEqual(a, b); };
+const jstDay = () => new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10);
+const cameKey = (e) => `db/came-${e}.json`, EMPTY_CAME = { ids: {} };
+const cleanCame = (c) => { const o = {}; if (c && typeof c === "object") for (const e of Object.keys(EVS)) if (c[e]) o[e] = 1; return o; };
+const cleanPrefs = (b) => ({ plan: (b.plan || []).map(String).slice(0, 60), talk: (b.talk || []).map(String).slice(0, 300), met: cleanMet(b.met), came: cleanCame(b.came), seen: +b.seen || 0 });
+
+/* ---- メールで戻る ---- */
+const mailHash = (email) => hmac("link:" + email).replace(/[^A-Za-z0-9]/g, "").slice(0, 32);
+const linkFile = (h) => `link/${h}.json`;
+const memberAuthFile = (h) => `auth/m-${h}.json`;
+function seal(t) { const iv = crypto.randomBytes(12), c = crypto.createCipheriv("aes-256-gcm", authKey(), iv); const e = Buffer.concat([c.update(t, "utf8"), c.final()]); return Buffer.concat([iv, c.getAuthTag(), e]).toString("base64url"); }
+function unseal(t) { try { const b = Buffer.from(String(t), "base64url"), d = crypto.createDecipheriv("aes-256-gcm", authKey(), b.subarray(0, 12)); d.setAuthTag(b.subarray(12, 28)); return Buffer.concat([d.update(b.subarray(28)), d.final()]).toString("utf8"); } catch { return ""; } }
+// このメールに結びついたカードの引き継ぎコード（カードが消えていれば null）
+async function linkedCode(h) {
+  const s = await getStore(), r = await s.read(linkFile(h));
+  const c = r ? unseal(JSON.parse(r.body.toString("utf8")).c) : "";
+  if (!validCode(c)) return null;
+  const p = (await readJSON(PEOPLE, EMPTY_PEOPLE, 0)).people[idOf(c)];
+  return p && p.mh === h ? c : null;
+}
+// 1日に送る通数の上限（送信サービスの枠を使い切って、運営のログインメールが止まるのを防ぐ）
+const MAIL_DAY = () => +process.env.MEMBER_MAIL_DAILY || 70;
+async function takeMailQuota() {
+  const day = jstDay(); let ok = false;
+  await updateJSON("db/mailcount.json", (d) => { if (d.day !== day) { d.day = day; d.n = 0; } ok = d.n < MAIL_DAY(); if (!ok) return false; d.n++; }, { day: "", n: 0 });
+  return ok;
+}
+// カードを消すときに、結びついた記録も消す
+async function wipePerson(pid) {
+  const s = await getStore(); let mh = "";
+  await updateJSON(PEOPLE, (d) => { if (!d.people[pid]) return false; mh = d.people[pid].mh || ""; delete d.people[pid]; }, EMPTY_PEOPLE);
+  if (mh) await s.del(linkFile(mh));
+  const c = await s.read(`came/${pid}.json`);
+  if (c) { for (const e of Object.keys(JSON.parse(c.body.toString("utf8")))) if (isEv(e)) await updateJSON(cameKey(e), (d) => { if (!d.ids[pid]) return false; delete d.ids[pid]; }, EMPTY_CAME); await s.del(`came/${pid}.json`); }
+  await s.del(`photos/${pid}.jpg`); await s.del(`prefs/${pid}.json`);
+}
+
 /* ---------------- routes ---------------- */
 async function route(req) {
   const url = new URL(req.url);
@@ -252,7 +299,7 @@ async function route(req) {
       const mine = id && db.people[id] ? publicPerson(id, db.people[id]) : null;
       let prefs = null;
       if (mine) { const r = await s.read(`prefs/${id}.json`); prefs = r ? JSON.parse(r.body.toString("utf8")) : null; }
-      return json({ me: mine, code: mine ? fmtCode(code) : null, prefs, role: admin ? "admin" : mine ? "member" : "guest", staff, count: Object.keys(db.people).length });
+      return json({ me: mine, code: mine ? fmtCode(code) : null, mail: !!(mine && db.people[id].mh), prefs, role: admin ? "admin" : mine ? "member" : "guest", staff, count: Object.keys(db.people).length });
     }
     if (a === "people") {
       let db = await readJSON(PEOPLE, EMPTY_PEOPLE);
@@ -319,23 +366,111 @@ async function route(req) {
     const now = Date.now();
     const db = await updateJSON(PEOPLE, (d) => {
       const old = d.people[pid] || {};
-      d.people[pid] = { ...prof, open: old.createdAt ? (b.profile.open === undefined ? old.open : prof.open) : true, pv: pv === undefined ? old.pv || 0 : pv, createdAt: old.createdAt || now, updatedAt: now };
+      d.people[pid] = { ...prof, open: old.createdAt ? (b.profile.open === undefined ? old.open : prof.open) : true, pv: pv === undefined ? old.pv || 0 : pv, createdAt: old.createdAt || now, updatedAt: now, ...(old.mh ? { mh: old.mh } : {}) };
     }, EMPTY_PEOPLE);
     if (b.prefs && typeof b.prefs === "object") {
-      const pr = { plan: (b.prefs.plan || []).map(String).slice(0, 60), talk: (b.prefs.talk || []).map(String).slice(0, 300), met: cleanMet(b.prefs.met), seen: +b.prefs.seen || 0 };
-      await s.write(`prefs/${pid}.json`, JSON.stringify(pr));
+      await s.write(`prefs/${pid}.json`, JSON.stringify(cleanPrefs(b.prefs)));
     }
-    return json({ me: publicPerson(pid, db.people[pid]), code: fmtCode(useCode), created, role: admin ? "admin" : "member" }, 200, { "set-cookie": setCookie("nx", useCode) });
+    return json({ me: publicPerson(pid, db.people[pid]), code: fmtCode(useCode), mail: !!db.people[pid].mh, created, role: admin ? "admin" : "member" }, 200, { "set-cookie": setCookie("nx", useCode) });
   }
 
+  // カードに入る：コードで戻る・メールで戻る の共通
+  const enter = async (c) => {
+    const db = await readJSON(PEOPLE, EMPTY_PEOPLE, 0), pid = idOf(c);
+    if (!db.people[pid]) return err("このコードの登録が見つかりません");
+    const r = await s.read(`prefs/${pid}.json`);
+    return json({ me: publicPerson(pid, db.people[pid]), code: fmtCode(c), mail: !!db.people[pid].mh, prefs: r ? JSON.parse(r.body.toString("utf8")) : null, role: admin ? "admin" : "member" }, 200, { "set-cookie": setCookie("nx", c) });
+  };
   if (a === "restore") {
     const c = normCode(b.code);
     if (!validCode(c)) return err("コードは12文字です。もう一度確認してください");
-    const db = await readJSON(PEOPLE, EMPTY_PEOPLE, 0);
-    const pid = idOf(c);
-    if (!db.people[pid]) return err("このコードの登録が見つかりません");
-    const r = await s.read(`prefs/${pid}.json`);
-    return json({ me: publicPerson(pid, db.people[pid]), code: fmtCode(c), prefs: r ? JSON.parse(r.body.toString("utf8")) : null, role: admin ? "admin" : "member" }, 200, { "set-cookie": setCookie("nx", c) });
+    return enter(c);
+  }
+
+  // ---- メールで戻る（任意） ---- mode: link＝今のカードにメールを登録 / back＝メールでカードに戻る
+  if (a === "mail_start") {
+    const email = normEmail(b.email), link = b.mode === "link", t0 = Date.now();
+    if (!validEmail(email)) return err("メールアドレスの形を確認してください");
+    if (!mailReady()) return err("いまはメールを送れません。引き継ぎコードのスクリーンショットを残してください", 503);
+    if (link && !(id && (await readJSON(PEOPLE, EMPTY_PEOPLE, 0)).people[id])) return err("先にメンバー登録をしてください", 401);
+    const h = mailHash(email), f = memberAuthFile(h), day = jstDay();
+    // 登録の有無は返さない（他人のアドレスで試して、登録しているかを調べられないように）
+    const same = async () => { await new Promise((r) => setTimeout(r, Math.max(0, 1500 - (Date.now() - t0)))); return json({ ok: true }); };
+    if (!link && !(await linkedCode(h))) return same();
+    const cur = await s.read(f), old = cur ? JSON.parse(cur.body.toString("utf8")) : null;
+    const n = old && old.day === day ? old.n : 0;
+    if (old && Date.now() - old.sentAt < 60000) return link ? err("コードは送信済みです。届かないときは1分ほど待ってから送り直してください", 429) : same();
+    if (n >= 5) return link ? err("このアドレスへの送信は、今日の上限になりました。明日もう一度お試しください", 429) : same();
+    if (!(await takeMailQuota())) return link ? err("今日はメールの送信が上限になりました。引き継ぎコードのスクリーンショットを残してください", 429) : same();
+    const c = String(crypto.randomInt(0, 1000000)).padStart(6, "0");
+    await s.write(f, JSON.stringify({ h: hmac("mcode:" + h + ":" + c), exp: Date.now() + 10 * 60000, tries: 0, sentAt: Date.now(), day, n: n + 1 }));
+    try {
+      await sendMail(email, `NEXY HUB 確認コード ${c}`, `NEXY HUB（nexyhub.jp/app）の確認コードです。\n\n${c}\n\nアプリの入力欄に、この6桁を入れてください。10分間有効です。\nこのコードは、ほかの人に教えないでください。\n心当たりがない場合は、このメールは無視してください。\n\n学生団体NEXY`);
+    } catch (e) {
+      await s.del(f);
+      return link ? err("メールを送れませんでした。少し待ってもう一度お試しください", 502) : same();
+    }
+    return link ? json({ ok: true }) : same();
+  }
+  const linkTo = async (h, c) => { // メール h を、コード c のカードに結びつける
+    const pid = idOf(c); let prev = "";
+    const db = await updateJSON(PEOPLE, (d) => {
+      if (!d.people[pid]) return false;
+      prev = d.people[pid].mh || "";
+      for (const p of Object.values(d.people)) if (p.mh === h) delete p.mh;
+      d.people[pid].mh = h;
+    }, EMPTY_PEOPLE);
+    if (!db.people[pid]) return false;
+    await s.write(linkFile(h), JSON.stringify({ c: seal(c) }));
+    if (prev && prev !== h) await s.del(linkFile(prev));
+    return true;
+  };
+  if (a === "mail_verify") {
+    const email = normEmail(b.email), c = String(b.code || "").replace(/\D/g, ""), link = b.mode === "link";
+    if (!validEmail(email) || c.length !== 6) return err("6桁の数字を入れてください");
+    const h = mailHash(email), f = memberAuthFile(h);
+    // 先に回数を数えてから照合する（同時に何度も試されても5回で止まる）
+    let rec = null;
+    if (await s.read(f)) await updateJSON(f, (d) => { rec = null; if (!d.h || d.exp < Date.now() || d.tries >= 5) return false; d.tries++; rec = { ...d }; }, {});
+    if (!rec) return err("コードの期限が切れているか、使えなくなっています。もう一度送ってください", 401);
+    const x = Buffer.from(hmac("mcode:" + h + ":" + c)), y = Buffer.from(rec.h);
+    if (x.length !== y.length || !crypto.timingSafeEqual(x, y)) { await new Promise((r) => setTimeout(r, 400)); return err(rec.tries >= 5 ? "5回まちがえたので、このコードは使えなくなりました。もう一度送ってください" : `コードが違います（あと${5 - rec.tries}回）`, 401); }
+    await updateJSON(f, (d) => { d.h = ""; d.exp = 0; }, {}); // 使用済み（送信回数の記録は残す）
+    const had = await linkedCode(h);
+    if (!link) return had ? enter(had) : err("このメールの登録が見つかりません", 404);
+    if (!code) return err("先にメンバー登録をしてください", 401);
+    if (had && had !== code) return json({ other: true, tok: sign({ lk: h, x: Date.now() + 10 * 60000 }) }); // 前のカードがある：どちらを使うか本人が選ぶ
+    return (await linkTo(h, code)) ? json({ ok: true, mail: true }) : err("先にメンバー登録をしてください", 401);
+  }
+  if (a === "mail_choose") {
+    const o = verify(b.tok);
+    if (!o || !o.lk) return err("時間が切れました。もう一度メールを送ってください", 401);
+    if (b.use === "old") { const c = await linkedCode(o.lk); if (!c) return err("前のカードが見つかりません", 404); if (id && id !== idOf(c)) await wipePerson(id); return enter(c); } // 今の（重複した）カードは消す
+    if (!code) return err("先にメンバー登録をしてください", 401);
+    return (await linkTo(o.lk, code)) ? json({ ok: true, mail: true }) : err("先にメンバー登録をしてください", 401);
+  }
+
+  // ---- 会場QR ----
+  if (a === "checkin" || a === "here") {
+    const ev = String(b.ev || "");
+    if (!isEv(ev)) return err("このQRは使えません", 404);
+    if (!id || !(await readJSON(PEOPLE, EMPTY_PEOPLE, 0)).people[id]) return err("先にメンバー登録をしてください", 401);
+    const put = () => updateJSON(cameKey(ev), (d) => { if (d.ids[id]) return false; d.ids[id] = Date.now(); }, EMPTY_CAME);
+    if (a === "checkin") {
+      if (!evKeyOk(ev, b.k)) return err("このQRは使えません。会場のQRをもう一度読み取ってください", 403);
+      const [, m, d] = EVS[ev].day.split("-");
+      if (jstDay() !== EVS[ev].day) return err(`このQRは、${+m}月${+d}日の当日だけ使えます`, 409);
+      await updateJSON(`came/${id}.json`, (x) => { if (x[ev]) return false; x[ev] = Date.now(); }, {});
+      return json({ ok: true, ids: Object.keys((await put()).ids) });
+    }
+    // 来た人の一覧は、同じ回に来た人にだけ返す
+    let db = await readJSON(cameKey(ev), EMPTY_CAME, 10000, false);
+    if (!db.ids[id]) {
+      const own = await s.read(`came/${id}.json`);
+      if (!own || !JSON.parse(own.body.toString("utf8"))[ev]) return err("会場でQRを読み取った人だけが見られます", 403);
+      db = await put(); // 同時の書き込みで抜けていたら、入れ直す
+    }
+    return json({ ids: Object.keys(db.ids) });
   }
 
   if (a === "login_start") {
@@ -390,8 +525,7 @@ async function route(req) {
 
   if (a === "prefs") {
     if (!id) return err("未登録です", 401);
-    const pr = { plan: (b.plan || []).map(String).slice(0, 60), talk: (b.talk || []).map(String).slice(0, 300), met: cleanMet(b.met), seen: +b.seen || 0 };
-    await s.write(`prefs/${id}.json`, JSON.stringify(pr));
+    await s.write(`prefs/${id}.json`, JSON.stringify(cleanPrefs(b)));
     return json({ ok: true });
   }
 
@@ -408,8 +542,7 @@ async function route(req) {
 
   if (a === "delete_me") {
     if (!id) return err("未登録です", 401);
-    await updateJSON(PEOPLE, (d) => { if (!d.people[id]) return false; delete d.people[id]; }, EMPTY_PEOPLE);
-    await s.del(`photos/${id}.jpg`); await s.del(`prefs/${id}.json`);
+    await wipePerson(id);
     return json({ ok: true }, 200, { "set-cookie": setCookie("nx", "", 0) });
   }
 
@@ -441,8 +574,7 @@ async function route(req) {
   }
   if (a === "person_delete") {
     const pid = String(b.id || "").replace(/[^a-f0-9]/g, "").slice(0, 24);
-    await updateJSON(PEOPLE, (d) => { if (!d.people[pid]) return false; delete d.people[pid]; }, EMPTY_PEOPLE);
-    await s.del(`photos/${pid}.jpg`);
+    if (pid) await wipePerson(pid);
     return json({ ok: true });
   }
   return err("not found", 404);
