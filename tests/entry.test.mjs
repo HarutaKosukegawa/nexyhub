@@ -11,6 +11,7 @@ const call = async (a, body, ck = "", ip = "") => { const r = await mod.POST({ u
 const list = async (ck = "") => { const r = await mod.GET({ url: "https://x/api/entry?a=list", method: "GET", headers: hd(ck) }); return { s: r.status, j: await r.json() }; };
 const key = crypto.createHash("sha256").update("nx-auth:test-secret").digest();
 const sign = (o) => { const t = Buffer.from(JSON.stringify(o)).toString("base64url"); return "nxa=" + t + "." + crypto.createHmac("sha256", key).update(t).digest("base64url"); };
+process.env.ENTRY_LIST_EMAILS = "owner@example.com";
 const OWN = sign({ e: "owner@example.com", x: now + 9e9 }), STAFF = sign({ e: "staff@example.com", x: now + 9e9 });
 const base = { name: "山田 花子", kana: "ヤマダ ハナコ", grade: "高校2年", school: "テスト高校", pref: "東京都", email: "Hanako@Example.com", how: "学校", why: "楽しそうだから", photo: true, agree: true };
 const files = (d) => { try { return fs.readdirSync(`${DIR}/${d}`); } catch { return []; } };
@@ -90,10 +91,10 @@ const rid = "a1b2c3d4e5f6a7b8c9d0", R1 = await call("apply", { ...base, name: "�
   assert.equal(await h(""), 403); assert.equal(await h(OWN), 409); process.env.DISCORD_ENTRY_WEBHOOK = "https://example.com/api/webhooks/1/x"; assert.equal(await h(OWN), 409);
   globalThis.fetch = async (u, o) => { sent.push(JSON.parse(o.body).content); return new Response(null, { status: 204 }); }; process.env.DISCORD_ENTRY_WEBHOOK = "https://discord.com/api/webhooks/1/x"; assert.equal(await h(OWN), 200); assert.match(sent.pop(), /テスト/);
   const f = DIR + "/db/mailcount.json", keep = fs.readFileSync(f), d = JSON.parse(keep), go = () => mod.GET({ url: "https://x/api/entry?a=mailrest", method: "GET", headers: hd("") });
-  for (const n of [50, 55, 70, 70]) { fs.writeFileSync(f, JSON.stringify({ ...d, n })); now += 120000; await go(); }
-  globalThis.fetch = of; delete process.env.DISCORD_ENTRY_WEBHOOK; fs.writeFileSync(f, keep); assert.equal(sent.filter((x) => /今日50通/.test(x)).length, 1); assert.equal(sent.filter((x) => /上限（70通）に達しました/.test(x)).length, 1); assert.equal(sent.length, 2); }
+  for (const n of [70, 75, 100, 100]) { fs.writeFileSync(f, JSON.stringify({ ...d, n })); now += 120000; await go(); }
+  globalThis.fetch = of; delete process.env.DISCORD_ENTRY_WEBHOOK; fs.writeFileSync(f, keep); assert.equal(sent.filter((x) => /今日70通/.test(x)).length, 1); assert.equal(sent.filter((x) => /上限（100通）に達しました/.test(x)).length, 1); assert.equal(sent.length, 2); }
 // メールの上限を超えた分は未送信として残り、あとで1回だけ届く
-const cnt = () => JSON.parse(fs.readFileSync(DIR + "/db/mailcount.json")); fs.writeFileSync(DIR + "/db/mailcount.json", JSON.stringify({ ...cnt(), n: 70 }));
+const cnt = () => JSON.parse(fs.readFileSync(DIR + "/db/mailcount.json")); fs.writeFileSync(DIR + "/db/mailcount.json", JSON.stringify({ ...cnt(), n: 100 }));
 const U = await call("apply", { ...base, name: "未送信", email: "late@example.com" }); assert.equal(U.j.mailed, false); const late = () => fs.existsSync(DIR + "/mail/late@example.com.txt"); assert.ok(!late());
 const rest = async () => (await mod.GET({ url: "https://x/api/entry?a=mailrest", method: "GET", headers: hd("") })).json(); now += 180000;
 fs.writeFileSync(DIR + "/db/mailcount.json", JSON.stringify({ day: "", n: 0 })); assert.equal((await rest()).n, 1); assert.ok(late()); now += 180000; assert.equal((await rest()).n, 0);
@@ -103,6 +104,11 @@ assert.equal((await call("apply", { ...base, name: "機械", web: "x" })).s, 400
 // 受付前は閉じている／前日で締め切る
 const dir = process.env.SUMMIT_FS_DIR; now = Date.parse("2027-03-26T12:00:00+09:00"); assert.equal((await call("apply", { ...base, name: "当日" })).s, 200);
 const OWN2 = sign({ e: "owner@example.com", x: now + 9e9 }), ST = sign({ e: "staff@example.com", x: now + 9e9 }); assert.equal((await list(OWN2)).j.rows.find((r) => r.n === "当日").d, 1);
+// 名簿は代表のアドレスだけ。ほかの管理者・緊急用パスワード・未ログインは見られない（受付は使える）
+{ const rl = async (ck) => (await (await mod.GET({ url: "https://x/api/entry?a=role", method: "GET", headers: hd(ck) })).json()).role, keepO = process.env.OWNER_EMAILS, keepL = process.env.ENTRY_LIST_EMAILS;
+  process.env.OWNER_EMAILS = keepO + ",other@example.com"; const other = sign({ e: "other@example.com", x: now + 9e9 }); assert.equal(await rl(other), "staff"); assert.equal((await list(other)).s, 403); assert.equal((await call("hook", {}, other)).s, 403);
+  assert.equal((await list("")).s, 403); assert.equal(await rl(OWN2), "owner"); delete process.env.ENTRY_LIST_EMAILS; assert.equal((await list(OWN2)).s, 403);
+  process.env.OWNER_EMAILS = keepO; process.env.ENTRY_LIST_EMAILS = keepL; }
 // 当日の読み取り：運営だけ。二度読みは1回に数え、退場・再入場も残る
 fs.writeFileSync(DIR + "/db/staff.json", JSON.stringify({ staff: { "staff@example.com": { role: "staff" } } }));
 const qid = "NX27:" + A2.j.ticket.id, scan = (b, ck = ST) => call("scan", { id: qid, ...b }, ck);
