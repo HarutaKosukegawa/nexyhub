@@ -139,7 +139,7 @@ async function sendTicket(e, t, off) {
   if (!e.email || !(process.env.RESEND_API_KEY || process.env.SUMMIT_FS_DIR)) return false;
   // 有料プランにしたら ENTRY_MAIL_PAID=1 を入れる（数を数えずに送る）。入れるまでは、アプリの「メールで戻る」と合わせて1日70通まで（無料枠を使い切ると、運営のログインメールが止まるため）
   if (!process.env.ENTRY_MAIL_PAID) {
-    const day = jstDay(), max = +process.env.MEMBER_MAIL_DAILY || 70; let ok = false;
+    const day = jstDay(), max = MAIL_MAX(); let ok = false;
     await updateJ("db/mailcount.json", (d) => { if (d.day !== day) { d.day = day; d.n = 0; } ok = d.n < max; if (!ok) return false; d.n++; }, { day: "", n: 0 });
     if (!ok) return false;
   }
@@ -151,7 +151,7 @@ async function sendTicket(e, t, off) {
   // 送信サービスは1秒10通まで。混んでいたら1回だけ待って送り直し、だめなら定期の送り直し（a=mailrest）に任せる
   for (let i = 0; i < 2; i++) {
     const r = await send(); if (r.ok) return true;
-    if (r.status !== 429 || i === 1) { console.error("entry mail", r.status); return false; }
+    if (r.status !== 429 || i === 1) { console.error("entry mail", r.status); await noteErr(r.status); return false; }
     await new Promise((x) => setTimeout(x, 800 + Math.random() * 1400));
   }
 }
@@ -198,14 +198,31 @@ async function rosterQuick() { if (!quick.rows || Date.now() - quick.at > 20000)
 
 /* ---------------- Discordへのお知らせ（環境変数 DISCORD_ENTRY_WEBHOOK を入れると動く） ---------------- */
 // 未成年が多いので、名前・学校名・メールは流さない。まとめて送るので、申込が集中してもDiscordの制限にかからない
+const hookURL = () => { const h = (process.env.DISCORD_ENTRY_WEBHOOK || "").trim(); return /^https:\/\/((ptb|canary)\.)?(discord|discordapp)\.com\/api\/(v\d+\/)?webhooks\/\d+\//.test(h) ? h : ""; };
+const hookSend = (content) => fetch(hookURL(), { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ content, allowed_mentions: { parse: [] } }) }).catch(() => ({ ok: false, status: 0 }));
+// 控えメールが1日の上限に近づいた・達した・送信エラーが出たときに、それぞれ1日1回だけ知らせる（無料プランで続けるため、有料にする時機がわかるように）
+const MAIL_MAX = () => +process.env.MEMBER_MAIL_DAILY || 70, errF = `${PRE}entry/mailerr.json`;
+let lastErr = 0;
+async function noteErr(status) { if (Date.now() - lastErr < 60000) return; lastErr = Date.now(); await updateJ(errF, (d) => { d.day = jstDay(); d.status = status; }, { day: "", status: 0 }).catch(() => {}); }
+async function mailAlert(rows) {
+  if (!hookURL() || process.env.VERCEL_ENV === "preview") return;
+  const day = jstDay(), max = MAIL_MAX(), c = process.env.ENTRY_MAIL_PAID ? null : await readJ("db/mailcount.json"), er = await readJ(errF), n = c && c.day === day ? c.n : 0, wait = rows.filter((x) => x.un).length, f = `${PRE}entry/mailalert.json`, up = "続くようなら、Resendを有料プランにする時機です。";
+  const say = [];
+  if (n >= max) say.push(["full", `**控えメールが今日の上限（${max}通）に達しました。** 未送信は${wait}人です。入場券は申込の画面に出ています。メールは、送れる日に自動で送り直します。${up}`]);
+  else if (n >= max * 0.7) say.push(["near", `控えメールが今日${n}通になりました（1日の上限は${max}通）。`]);
+  if (er && er.day === day) say.push(["err", `**控えメールの送信でエラーが出ました（番号 ${er.status}）。** 自動で送り直します。未送信は${wait}人です。${up}`]);
+  if (!say.length) return;
+  const old = (await readJ(f)) || {}, done = old.day === day ? old.k || [] : [];
+  for (const [k, t] of say) if (!done.includes(k) && (await hookSend(t)).ok) { done.push(k); await updateJ(f, (d) => { d.day = day; d.k = done; }, {}); }
+}
 async function discord(rows) {
-  const hook = process.env.DISCORD_ENTRY_WEBHOOK || ""; if (!/^https:\/\/(discord|discordapp)\.com\/api\/webhooks\//.test(hook) || process.env.VERCEL_ENV === "preview") return 0;
+  if (!hookURL() || process.env.VERCEL_ENV === "preview") return 0;
   const f = `${PRE}entry/discord.json`, to = Date.now(); let from = 0;
   await updateJ(f, (d) => { from = d.at; d.at = to; }, { at: 0 });
   const live = rows.filter((x) => x.st === "ok"), fresh = live.filter((x) => x.at > from && x.at <= to).sort((x, y) => x.at - y.at); if (!fresh.length) return 0;
   const line = (x) => `・${x.g}／${x.p}／きっかけ：${x.h}／目的：${x.w}`;
   const content = `**NEXY SUMMIT 2027 の申込 ＋${fresh.length}人（合計 ${live.length}人）**\n${fresh.slice(0, 15).map(line).join("\n")}${fresh.length > 15 ? `\nほか ${fresh.length - 15}人` : ""}`;
-  const r = await fetch(hook, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ content, allowed_mentions: { parse: [] } }) }).catch(() => ({ ok: false }));
+  const r = await hookSend(content);
   if (!r.ok) { console.error("entry discord", r.status); await updateJ(f, (d) => { d.at = from; }, { at: 0 }); return 0; } // 送れなかった分は次の回に
   return fresh.length;
 }
@@ -261,6 +278,7 @@ async function route(req) {
         if (await trySend(e, t)) n++; else { await updateJ(pf(x.id), (d) => { d.mailAt = 0; }, e); break; } // 上限に達したら、次の回に続ける
         await new Promise((r) => setTimeout(r, process.env.SUMMIT_FS_DIR ? 0 : 150));
       }
+      await mailAlert(await roster()).catch((x) => console.error("entry alert", x && x.message));
       return json({ ok: true, n, left: rest.length - n });
     }
     if (a !== "list" && a !== "role") return err("not found", 404);
@@ -341,6 +359,13 @@ async function route(req) {
     const day = new Date(at + 9 * 3600e3).toISOString().slice(0, 10); let again = false;
     const v = await updateJ(inf(id, day), (d) => { again = d.l.some((x) => x.d === dir && Math.abs(x.at - at) < 180000) || (dir === "in" && d.l.length > 0 && d.l[d.l.length - 1].d === "in"); if (again) return false; d.l.push({ d: dir, at }); d.l.sort((x, y) => x.at - y.at); }, { l: [] });
     return json({ again, dir, p: card(id, e, v.l) });
+  }
+  if (a === "hook") { // Discordへの試し送り（管理者だけ）
+    if (who !== "owner") return err("管理者だけが使えます", 403);
+    if (!process.env.DISCORD_ENTRY_WEBHOOK) return err("ウェブフックの設定がまだ入っていません。Vercelの環境変数 DISCORD_ENTRY_WEBHOOK を確認してください", 409);
+    if (!hookURL()) return err("ウェブフックのURLの形が違います。Discordで「ウェブフックURLをコピー」を押し直して、貼り直してください", 409);
+    const r = await hookSend("NEXY SUMMIT 2027 の申込通知のテストです。この投稿が見えていれば、設定は完了しています。");
+    return r.ok ? json({ ok: true }) : err(`Discordに送れませんでした（番号 ${r.status}）。ウェブフックが消されていないか確認してください`, 502);
   }
   if (a === "find") { // スマートフォンがない人・電池が切れた人
     const q = kata2hira(str(b.q, 40)).replace(/\s/g, ""); if (q.length < 2) return json({ list: [] });

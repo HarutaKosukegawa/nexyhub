@@ -85,6 +85,13 @@ const rid = "a1b2c3d4e5f6a7b8c9d0", R1 = await call("apply", { ...base, name: "�
 { const sent = [], of = globalThis.fetch; globalThis.fetch = async (u, o) => { sent.push(o.body); return new Response(""); }; process.env.DISCORD_ENTRY_WEBHOOK = "https://discord.com/api/webhooks/1/x";
   const go = () => mod.GET({ url: "https://x/api/entry?a=mailrest", method: "GET", headers: hd("") }); now += 120000; await go(); now += 120000; await go(); globalThis.fetch = of; delete process.env.DISCORD_ENTRY_WEBHOOK;
   assert.equal(sent.length, 1); assert.match(sent[0], /合計 \d+人/); assert.ok(!/山田|テスト高校|example\.com|同時/.test(sent[0])); assert.ok(JSON.parse(sent[0]).content.length < 2000); }
+// 試し送りは管理者だけ。上限に達したお知らせは1日1回だけ
+{ const sent = [], of = globalThis.fetch, h = async (who) => { const r = await mod.POST({ url: "https://x/api/entry?a=hook", method: "POST", headers: hd(who), text: async () => "{}" }); return r.status; };
+  assert.equal(await h(""), 403); assert.equal(await h(OWN), 409); process.env.DISCORD_ENTRY_WEBHOOK = "https://example.com/api/webhooks/1/x"; assert.equal(await h(OWN), 409);
+  globalThis.fetch = async (u, o) => { sent.push(JSON.parse(o.body).content); return new Response(null, { status: 204 }); }; process.env.DISCORD_ENTRY_WEBHOOK = "https://discord.com/api/webhooks/1/x"; assert.equal(await h(OWN), 200); assert.match(sent.pop(), /テスト/);
+  const f = DIR + "/db/mailcount.json", keep = fs.readFileSync(f), d = JSON.parse(keep), go = () => mod.GET({ url: "https://x/api/entry?a=mailrest", method: "GET", headers: hd("") });
+  for (const n of [50, 55, 70, 70]) { fs.writeFileSync(f, JSON.stringify({ ...d, n })); now += 120000; await go(); }
+  globalThis.fetch = of; delete process.env.DISCORD_ENTRY_WEBHOOK; fs.writeFileSync(f, keep); assert.equal(sent.filter((x) => /今日50通/.test(x)).length, 1); assert.equal(sent.filter((x) => /上限（70通）に達しました/.test(x)).length, 1); assert.equal(sent.length, 2); }
 // メールの上限を超えた分は未送信として残り、あとで1回だけ届く
 const cnt = () => JSON.parse(fs.readFileSync(DIR + "/db/mailcount.json")); fs.writeFileSync(DIR + "/db/mailcount.json", JSON.stringify({ ...cnt(), n: 70 }));
 const U = await call("apply", { ...base, name: "未送信", email: "late@example.com" }); assert.equal(U.j.mailed, false); const late = () => fs.existsSync(DIR + "/mail/late@example.com.txt"); assert.ok(!late());
