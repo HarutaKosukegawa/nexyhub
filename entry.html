@@ -224,7 +224,7 @@ function ticket(i,msg){
   <section class="card tk ${off?"off":""}" aria-label="入場券"><div class="hd">${off?"取り消し済み":"入場券"}</div><div class="bd"><div class="nm">${esc(t.name)}</div><div class="gr">${esc(t.grade)}</div>
   ${off?`<p>この申込は取り消されています。</p><button class="btn o" id="undo">もう一度参加する</button>`:`<img class="qr" src="${qrURL(t.id)}" alt="受付で読み取るQRコード"><div class="no">${fmt(t.id)}</div><p class="note" style="margin:2px 0 10px">当日、受付でこの画面を見せてください</p><div class="two sv"><button class="btn t" id="save">画像で保存する</button><a class="btn s" href="${GCAL}" target="_blank" rel="noopener">Googleカレンダーに追加</a></div><div id="shot"></div>`}
   <ul class="info"><li><b>日時</b><span>2027年3月26日（金）10:30開場（予定）</span></li><li><b>会場</b><span>大田区産業プラザPiO 大展示ホール（京急蒲田駅から徒歩約3分）</span></li><li><b>持ち物</b><span>この入場券。スマートフォンがない場合は、受付で名前を伝えてください</span></li></ul></div></section>
-  ${off?"":`${c.own||c.m?`<section class="card apc" id="appc"><h2>次は、参加者アプリへ</h2><p>${c.own&&!c.m||c.m?"申込の情報でログインした状態で開きます。パスワードは要りません。":""}</p>${APP_UL}<button class="btn o" id="app">ログインしてアプリを開く</button><p class="bad" id="appe" role="alert" style="background:#fff;border-radius:8px;padding:6px 10px" hidden></p><p class="sm">名前などは、アプリでカードを登録するまでほかの人に見えません。アプリを使わなくても参加できます。</p></section>`:""}
+  ${off?"":`${c.own||c.m?`<section class="card apc" id="appc"><h2>次は、参加者アプリへ</h2><p>どんな人が来るのかを、当日までに見られます。申込の情報でログインした状態で開くので、パスワードは要りません。</p>${APP_UL}<button class="btn o" id="app">ログインしてアプリを開く</button><p class="bad" id="appe" role="alert" style="background:#fff;border-radius:8px;padding:6px 10px" hidden></p><p class="sm">名前などは、アプリでカードを登録するまでほかの人に見えません。アプリを使わなくても参加できます。</p></section>`:""}
   <div class="card">${c.own&&left>0?`<h2>友だちと一緒に参加</h2><button class="btn t" id="add">友だちの分も申し込む（あと${left}人）</button>`:`<h2>友だちを誘う</h2>`}<button class="btn s" id="inv">友だちに申込ページを送る</button><p class="note center" id="invm" role="status" style="margin:8px 0 0"></p></div>
   <p class="center" id="cx"><button class="lnk" id="cancel">参加を取り消す</button></p>`}
   ${off?`<p class="center"><button class="lnk" id="nw">新しく申し込む</button></p>`:""}`;
@@ -247,11 +247,18 @@ async function shot(t){
   w("NEXY SUMMIT 2027 入場券",95,48,900,"#fff");w(t.name,250,64,900);w(t.grade,310,34,400);
   const q=qr(t.id),n=q.getModuleCount(),s=Math.floor(640/n),o=(W-s*n)/2;x.fillStyle="#000";for(let r=0;r<n;r++)for(let k=0;k<n;k++)if(q.isDark(r,k))x.fillRect(o+k*s,360+r*s,s,s);
   w(fmt(t.id),1070,36,700);w("2027年3月26日（金）10:30開場（予定）",1160,38,700);w("大田区産業プラザPiO 大展示ホール",1220,34,400);
-  const u=c.toDataURL("image/png");$("shot").innerHTML=`<p class="note" style="margin:12px 0 8px">スマートフォンは、画像を長押しして保存してください</p><img src="${u}" alt="入場券の画像"><a class="btn s" style="margin-top:10px" download="NEXY_SUMMIT_2027_入場券.png" href="${u}">ファイルとして保存</a>`}
+  // Webから写真フォルダへ直接は入れられない。iPhoneは共有の画面の「画像を保存」、Androidはダウンロード（ギャラリーに出る）、使えないアプリ内の画面は長押しで保存する
+  const u=c.toDataURL("image/png"),nm="NEXY_SUMMIT_2027_ticket.png",ua=navigator.userAgent,ios=/iP(hone|ad|od)/.test(ua)||(/Mac/.test(ua)&&navigator.maxTouchPoints>1),and=/Android/.test(ua),inapp=/ Line\/|Instagram|FBAN|FBAV|; wv\)/.test(ua);
+  const put=(m,b)=>{$("shot").innerHTML=`<p class="note" id="shm" role="status" style="margin:12px 0 8px">${m}</p><img src="${u}" alt="入場券の画像">${b?`<a class="btn s" style="margin-top:10px" download="${nm}" href="${u}">もう一度保存する</a>`:""}`},hold="下の画像を長押しして、「写真に保存」などを選んでください";
+  if(ios){let f=null;try{const b=atob(u.split(",")[1]),a=new Uint8Array(b.length);for(let i=0;i<b.length;i++)a[i]=b.charCodeAt(i);f=new File([a],nm,{type:"image/png"})}catch(e){}
+    if(f&&navigator.canShare&&navigator.canShare({files:[f]})){put("開いた画面で「画像を保存」を選ぶと、写真アプリに入ります。出ないときは、下の画像を長押ししてください");try{await navigator.share({files:[f]})}catch(e){if(e.name!=="AbortError"&&$("shm"))$("shm").textContent=hold}return}
+    return put(hold)}
+  if(inapp)return put(hold);
+  put(and?"スマートフォンに保存します。写真アプリの「ダウンロード」に入ります。見つからないときは、下の画像を長押ししてください":"パソコンの「ダウンロード」に保存します",1);$("shot").querySelector("a").click()}
 
 function closed(s){main.innerHTML=`<div class="card"><h2>${s.closed?"申込の受付は終了しました":s.paused?"いまは申込の受付を止めています":"参加申込は2027年1月に始まる予定です"}</h2><p>${s.closed?"たくさんのお申し込みをありがとうございました。":s.paused?"再開するときは、Instagramでお知らせします。申込済みの方は、そのまま参加できます。":"始まったら、Instagramでお知らせします。"}</p><a class="btn o" href="https://www.instagram.com/nexy.hub/" rel="noopener">NEXYのInstagramを見る</a><a class="btn s" href="/summit.html">イベントの内容を見る</a></div>`;top0("参加申込",true)}
 (async()=>{
-  const m=/[#&]t=([A-Z2-9]{16})/.exec(location.hash),mk=(/&m=([A-Za-z0-9]{8,24})/.exec(location.hash)||[])[1];let show=-1;
+  const m=/[#&]t=([A-Z2-9]{16})/.exec(location.hash),mk=(/[&;]m=([A-Za-z0-9]{8,24})/.exec(location.hash)||[])[1];let show=-1;
   if(m){history.replaceState(null,"",location.pathname+location.search);try{const r=await api("ticket",{t:m[1]}),a=tks();let i=a.findIndex(x=>x.t===m[1]);if(i<0){a.push({t:m[1],own:!a.some(x=>x.own),v:r.ticket});i=a.length-1}else a[i].v=r.ticket;if(mk)a[i].m=mk;setTks(a);show=i}catch(e){main.innerHTML=`<div class="card"><h2>入場券を開けませんでした</h2><p>${esc(e.message)}</p><p>当日は、受付で名前を伝えれば入場できます。</p></div>`;return top0("入場券")}}
   let s;try{s=await api("state"+(TRY?"&try=1":""))}catch(e){s=null}
   if(!s){if(tks().length&&show<0)show=0;if(show<0){main.innerHTML=`<div class="card"><h2>申込画面を開けませんでした</h2><p>電波の良いところで、もう一度お試しください。</p><button class="btn o" id="rl">もう一度開く</button></div>`;$("rl").onclick=()=>location.reload();return top0("参加申込",true)}s={open:false,fail:1}}

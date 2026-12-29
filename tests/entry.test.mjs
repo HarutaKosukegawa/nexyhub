@@ -146,4 +146,13 @@ const vr = (await list(OWN2)).j.rows.find((r) => r.id === A2.j.ticket.id).v; ass
 assert.equal((await call("find", { q: "やまだ" }, ST)).j.list.length >= 1, true); assert.equal((await call("find", { q: "やまだ" })).s, 403);
 now = Date.parse("2027-03-26T17:00:00+09:00"); assert.equal((await call("apply", { ...base, name: "閉場後" })).s, 409); now = Date.parse("2027-01-12T12:00:00+09:00");
 delete process.env.SUMMIT_FS_DIR; assert.equal((await call("apply", { ...base, name: "受付前" })).s, 403); process.env.ENTRY_OPEN = "1"; process.env.SUMMIT_FS_DIR = dir;
+// リマインド：設定がオフなら送らない。オンなら決めた日時に1人1回だけ。取り消した人・申し込んだばかりの人には送らない
+{ const has = (k, m) => fs.existsSync(`${DIR}/mail/${k}-${m}.txt`), at = (s) => { now = Date.parse(s + "+09:00"); }, cf = (b) => mod.POST({ url: "https://x/api/entry?a=config", method: "POST", headers: hd(OWN), text: async () => JSON.stringify(b) });
+  at("2027-03-19T18:10:00"); await rest(); assert.ok(!has("week", "late@example.com"));
+  assert.equal((await cf({ rem: true })).status, 200); at("2027-03-19T17:50:00"); assert.equal((await rest()).rn, undefined); at("2027-03-19T18:20:00"); assert.ok((await rest()).rn > 0); assert.ok(has("week", "late@example.com"));
+  const w = fs.readFileSync(`${DIR}/mail/week-late@example.com.txt`, "utf8"); assert.match(w, /\/entry#t=[A-Z2-9]{16}&m=\w{8,}/); assert.ok(!w.includes("BEGIN:VCALENDAR")); now += 120000; assert.equal((await rest()).rn, undefined); assert.ok(!has("eve", "late@example.com"));
+  const L = await call("apply", { ...base, name: "直前", email: "soon@example.com" }), Z = await call("apply", { ...base, name: "取消", email: "gone@example.com" }); await call("cancel", { t: Z.j.t });
+  at("2027-03-20T18:20:00"); await rest(); assert.ok(!has("week", "soon@example.com")); at("2027-03-25T18:05:00"); await rest(); assert.ok(has("eve", "soon@example.com")); assert.ok(has("eve", "late@example.com")); assert.ok(!has("eve", "gone@example.com"));
+  assert.equal((await mod.GET({ url: "https://x/api/entry?a=mails", method: "GET", headers: hd("") })).status, 403); assert.equal((await (await mod.GET({ url: "https://x/api/entry?a=mails", method: "GET", headers: hd(OWN) })).json()).mails.length, 3);
+  await cf({ rem: false }); }
 fs.rmSync(DIR, { recursive: true, force: true }); console.log("ok: 参加申込");
