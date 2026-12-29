@@ -843,6 +843,19 @@ body.pm-lock { overflow: hidden; }
 @media (max-width: 600px) { .about-points { grid-template-columns: 1fr; gap: 6px; } .about-points div { display: flex; gap: 10px; align-items: baseline; padding: 8px 12px; } .about-points b { flex: 0 0 3.2em; } }
 
 .mock-svg { display: block; } .mock-svg svg { width: 100%; height: 100%; display: block; }
+/* ===== 申込の帯・申込の流れ ===== */
+.ap-band { background: var(--navy); color: #fff; padding: 22px 0; }
+.ap-band .wrap { display: flex; align-items: center; justify-content: space-between; gap: 14px 28px; }
+.ap-band p { margin: 0; line-height: 1.6; } .ap-band b { display: block; font-size: clamp(17px, 2.2vw, 22px); font-weight: 900; } .ap-band p span { font-size: 13px; }
+.ap-band .btn { flex: none; box-shadow: none; }
+@media (max-width: 760px) { .ap-band .wrap { flex-direction: column; align-items: stretch; } }
+.ap-steps { list-style: none; margin: 18px 0 0; padding: 0; display: grid; gap: 12px; }
+.ap-steps li { display: grid; grid-template-columns: 36px 1fr; gap: 12px; align-items: start; }
+.ap-steps i { width: 36px; height: 36px; border-radius: 50%; background: var(--teal); color: var(--navy); font: 900 16px Inter, sans-serif; display: grid; place-items: center; }
+.ap-steps b { display: block; font-size: 16px; font-weight: 900; color: var(--navy); line-height: 1.5; } .ap-steps small { display: block; font-size: 13px; color: var(--ink-muted); line-height: 1.6; }
+.form-slot .ap-date { font-size: 14px; font-weight: 800; color: var(--navy); } .ap-date b { font-size: 34px; line-height: 1.2; } .form-slot .ap-place { font-weight: 700; color: var(--navy); }
+.form-slot .js-entry-slot { margin-top: 12px; }
+@media (max-width: 760px) { .ap-date span { display: block; } .form-slot .btn { padding: 14px 12px; width: 100%; white-space: nowrap; } }
 /* ===== 申込（1色でまとめる） ===== */
 .entry-list { list-style: none; padding: 0; margin: 16px 0 0; display: grid; gap: 8px; }
 .entry-list li { position: relative; padding-left: 30px; font-size: 16px; font-weight: 800; color: var(--navy); }
@@ -1286,7 +1299,7 @@ window.SUMMIT = {
   target: { text: "中学生・高校生・大学生" },
   price:  { text: "無料" },
   links: {
-    entry:     "",           // 空のままでよい。申込画面（/entry）が受付中かどうかを見て、ボタンが自動で切り替わる
+    entry:     "/entry",     // 申込画面。受付を止めた・終了したときは、ボタンが自動で切り替わる（受付・名簿の設定）
     recommend: "",           // TODO: 登壇者の推薦フォーム
     sponsor:   "mailto:info@nexyhub.jp?subject=NEXY%20SUMMIT%202027%20%E5%8D%94%E8%B3%9B%E3%81%AE%E3%81%94%E7%9B%B8%E8%AB%87",
     instagram: "https://www.instagram.com/nexy.hub/"
@@ -1462,10 +1475,10 @@ window.SUMMIT = {
   <a href="#sponsors">協賛</a>
   <a href="#access">アクセス</a>
   <a href="#faq">FAQ</a>
-  <a href="#entry" class="cta js-cta"><span class="js-cta-label">参加を申し込む（無料）</span></a>
+  <a href="/entry" class="cta js-cta"><span class="js-cta-label">参加を申し込む（無料）</span></a>
 </nav>
 <!-- 右上の申込ボタン（2026と同じ配置） -->
-<a href="#entry" class="float-apply js-cta">
+<a href="/entry" class="float-apply js-cta">
   <span class="float-apply-main"><span class="js-cta-label">参加を申し込む（無料）</span> →</span>
   <span class="float-apply-sub">中学生・高校生・大学生 対象</span>
 </a>
@@ -1485,7 +1498,7 @@ window.SUMMIT = {
       <p class="h4-soft"><span>まだ「やりたい」がなくても大丈夫</span><em> ／ </em><span>見つけに来る1日です</span></p>
       <p class="h4-meta"><b class="num-font">2027.3.26<small>（金）</small></b><span data-bind="venue.text"></span><span class="free">参加無料</span></p>
       <div class="hero-side">
-        <a class="btn btn-primary btn-arrow js-cta" href="#entry"><span class="js-cta-label">参加を申し込む（無料）</span></a>
+        <a class="btn btn-primary btn-arrow js-cta" href="/entry"><span class="js-cta-label">参加を申し込む（無料）</span></a>
         <a class="btn h4-ghost" href="#about">どんなイベント？</a>
       </div>
       <p class="cta-note js-cta-note"></p>
@@ -1631,6 +1644,13 @@ window.SUMMIT = {
   </div>
 </section>
 
+<!-- 申込の帯 -->
+<aside class="ap-band" aria-label="参加申込"><div class="wrap">
+  <p><b class="js-band-t">参加申込を受け付けています</b><span>2027年3月26日（金）大田区産業プラザPiO／参加無料</span></p>
+  <a class="btn btn-primary btn-arrow js-cta" href="/entry"><span class="js-cta-label">参加を申し込む（無料）</span></a>
+</div></aside>
+
+
 <!-- ===== 6. 登壇者 ===== -->
 <section class="section bg-pink" id="speakers">
   <div class="wrap">
@@ -1651,6 +1671,13 @@ window.SUMMIT = {
     </div>
   </div>
 </section>
+
+<!-- 申込の帯 -->
+<aside class="ap-band" aria-label="参加申込"><div class="wrap">
+  <p><b>登壇者と、会場で直接お話しいただけます</b><span>2027年3月26日（金）大田区産業プラザPiO／参加無料</span></p>
+  <a class="btn btn-primary btn-arrow js-cta" href="/entry"><span class="js-cta-label">参加を申し込む（無料）</span></a>
+</div></aside>
+
 
 
 <!-- ===== 7. 協賛 ===== -->
@@ -1695,16 +1722,17 @@ window.SUMMIT = {
       <div>
         <span class="eyebrow">Entry</span>
         <h2 class="js-entry-title">参加を申し込む</h2>
-        <p class="entry-lead">申込は約1分で終わります</p>
-        <ul class="entry-list">
-          <li>参加費は無料</li>
-          <li>ひとりでも参加できます</li>
-          <li>当日参加・途中の出入りもOK</li>
-        </ul>
+        <p class="entry-lead">参加費は無料です。お一人でのご参加や、途中からのご参加も可能です</p>
+        <ol class="ap-steps">
+          <li><i>1</i><span><b>申込フォームに入力</b><small>お名前・学年・参加目的など。所要時間は約1分です</small></span></li>
+          <li><i>2</i><span><b>入場券を受け取る</b><small>QRコード付きの入場券を、画面とメールでお渡しします</small></span></li>
+          <li><i>3</i><span><b>当日、受付で提示</b><small>スマートフォンをお持ちでない方は、お名前で受付できます</small></span></li>
+        </ol>
       </div>
       <div class="slot form-slot" id="formSlot">
-        <div><p class="js-entry-slot">申込フォームは2027年1月に、このページに掲載します。開始のお知らせはInstagramで行います</p>
-        <a class="btn btn-primary btn-arrow js-cta-direct" href="#"><span class="js-cta-label">参加を申し込む（無料）</span></a></div>
+        <div><p class="ap-date"><b class="num-font">2027.3.26</b><span>（金）10:30開場</span></p><p class="ap-place">大田区産業プラザPiO 大展示ホール</p>
+        <a class="btn btn-primary btn-arrow js-cta-direct" href="/entry"><span class="js-cta-label">参加を申し込む（無料）</span></a>
+        <p class="js-entry-slot">15歳以下の方は、保護者の方と一緒にお申し込みください</p></div>
       </div>
     </div>
   </div>
@@ -1766,7 +1794,7 @@ window.SUMMIT = {
     </div>
     <div class="closing">
       <div class="btns">
-        <a class="btn btn-primary btn-arrow js-cta" href="#entry"><span class="js-cta-label">参加を申し込む（無料）</span></a>
+        <a class="btn btn-primary btn-arrow js-cta" href="/entry"><span class="js-cta-label">参加を申し込む（無料）</span></a>
         <a class="btn btn-outline js-link" data-link="instagram" href="#">公式Instagram</a>
       </div>
     </div>
@@ -1844,7 +1872,7 @@ window.SUMMIT = {
 
 <div class="sticky-cta" id="stickyCta" aria-hidden="true">
   <div class="txt"><b>NEXY SUMMIT 2027</b><span data-bind="date.text"></span>・参加費<span data-bind="price.text"></span></div>
-  <a class="btn btn-primary btn-sm js-cta" href="#entry" tabindex="-1"><span class="js-cta-label">参加を申し込む（無料）</span></a>
+  <a class="btn btn-primary btn-sm js-cta" href="/entry" tabindex="-1"><span class="js-cta-label">参加を申し込む（無料）</span></a>
 </div>
 
 <script>
@@ -1862,27 +1890,26 @@ window.SUMMIT = {
     1: { label: '参加を申し込む（無料）', link: S.links.entry, title: '参加を申し込む', note: '申込は約1分で完了します。参加費は無料です' },
     2: { label: '受付は終了しました', link: '', title: '申込の受付は終了しました', note: '' }
   };
-  if (S.phase === 1 && !S.links.entry) phases[1] = { label: '申込は2027年1月開始予定', link: '', title: '申込は2027年1月に開始します', note: '開始したらInstagramでお知らせします' };
+  // この端末で申込済みなら、ボタンは入場券の表示にする（入場券は申込画面と同じ控え）
+  var mine = false; try { mine = (JSON.parse(localStorage.getItem('nexy27-ticket')) || []).some(function (x) { return x && x.t && x.v && x.v.status === 'ok'; }); } catch (e) {}
+  if (mine) phases[1] = { label: '入場券を見る', link: '/entry', title: 'お申し込みは完了しています', note: 'お申し込みは完了しています', slot: '当日、受付で入場券をご提示ください', band: 'お申し込みは完了しています' };
   function cta(P) {
-  document.querySelectorAll('.js-cta-label').forEach(function (el) { el.textContent = P.label; });
-  document.querySelectorAll('.js-cta-note').forEach(function (el) { el.textContent = P.note; });
-  var t = document.querySelector('.js-entry-title'); if (t) t.textContent = P.title;
-  var sl = document.querySelector('.js-entry-slot'); if (sl && P.slot) sl.textContent = P.slot;
-  document.querySelectorAll('.js-cta-direct').forEach(function (a) { if (P.link) { a.href = P.link; if (P.link.charAt(0) !== '/') { a.target = '_blank'; a.rel = 'noopener'; } else { a.removeAttribute('target'); } } else if (S.links.instagram) { a.href = S.links.instagram; a.target = '_blank'; a.rel = 'noopener'; } });
+    var set = function (q, t) { document.querySelectorAll(q).forEach(function (el) { el.textContent = t; }); };
+    set('.js-cta-label', P.label); set('.js-cta-note', P.note); set('.js-entry-title', P.title);
+    if (P.slot) set('.js-entry-slot', P.slot);
+    if (P.band) set('.js-band-t', P.band);
+    // 申込ボタンは申込画面へ直接つなぐ。受付していないときは、申込の欄（#entry）とInstagramへ
+    document.querySelectorAll('.js-cta').forEach(function (a) { a.href = P.link || '#entry'; });
+    document.querySelectorAll('.js-cta-direct').forEach(function (a) { var l = P.link || S.links.instagram; a.href = l; if (l.charAt(0) === '/') a.removeAttribute('target'); else { a.target = '_blank'; a.rel = 'noopener'; } if (!P.link) a.querySelector('.js-cta-label').textContent = 'Instagramを見る'; });
   }
   cta(phases[S.phase] || phases[1]);
   // 受付の開け閉めは、代表が「受付・名簿」の設定で切り替える
-  if (window.fetch) fetch('/api/entry?a=state&lite=1').then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
-    if (!j) return;
-    if (j.open) cta({ label: '参加を申し込む（無料）', link: '/entry', title: '参加を申し込む', note: '申込は約1分で完了します。参加費は無料です', slot: '入場券のQRコードが、申込のあとすぐに画面に出ます。スマートフォンから申し込めます' });
-    else if (j.closed) cta({ label: '受付は終了しました', link: '', title: '申込の受付は終了しました', note: '', slot: 'たくさんのお申し込みをありがとうございました' });
-    else if (j.paused) cta({ label: '申込は一時停止中', link: '', title: '申込の受付を一時停止しています', note: '再開するときはInstagramでお知らせします', slot: '再開するときは、Instagramでお知らせします' });
+  if (window.fetch && !mine) fetch('/api/entry?a=state&lite=1').then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
+    if (!j || j.open) return;
+    if (j.closed) cta({ label: '受付は終了しました', link: '', title: '申込の受付は終了しました', note: '', slot: 'たくさんのお申し込みをありがとうございました', band: '申込の受付は終了しました' });
+    else cta({ label: '申込は一時停止中', link: '', title: '申込の受付を一時停止しています', note: '再開するときはInstagramでお知らせします', slot: '再開するときは、Instagramでお知らせします', band: '申込の受付を一時停止しています' });
   }).catch(function () {});
   document.querySelectorAll('.js-link').forEach(function (a) { var l = S.links[a.getAttribute('data-link')]; if (l) { a.href = l; if (l.indexOf('http') === 0) { a.target = '_blank'; a.rel = 'noopener'; } } });
-  if (S.phase === 1 && S.links.entry && /docs\.google\.com\/forms/.test(S.links.entry)) {
-    var src = S.links.entry.replace(/\/viewform.*$/, '/viewform?embedded=true');
-    document.getElementById('formSlot').outerHTML = '<iframe src="' + esc(src) + '" title="NEXY SUMMIT 2027 申込フォーム" style="width:100%;min-height:640px;border:0;border-radius:12px;background:#fff" loading="lazy"></iframe>';
-  }
 
   // 登壇者（2026サイトと同じカード形式）
   function speakerCards(g) {
