@@ -30,7 +30,7 @@ body{margin:0;background:var(--bg);color:var(--navy);font:400 16px/1.7 "Noto San
 .top h2{font-size:18px;margin:0;line-height:1.3}.top p{margin:0;font-size:12px;line-height:1.4}
 @media(min-width:720px){.hero{padding-top:22px}.hero .lg{width:230px}.hero::before{width:260px;height:327px}.hero::after{width:150px;height:418px}}
 body:not(.intro) .hero,body.intro .top{display:none}
-.card.apc{background:linear-gradient(160deg,#40BCB8 0 58%,#2FA5A1 58%);color:var(--navy);overflow:hidden}
+.card.apc{background:#D3EFED;color:var(--navy);overflow:hidden}
 .apc h2{font-size:23px;margin-bottom:2px}.apc>p{margin:0 0 12px;font-size:14px;font-weight:700}
 .apc ul{list-style:none;margin:0 0 12px;padding:0;display:grid;gap:6px}.apc li{background:#fff;border-radius:12px;padding:6px 10px;display:grid;grid-template-columns:36px 1fr;gap:10px;align-items:center;line-height:1.45}
 .apc li b{display:block;font-size:15px;font-weight:900}.apc li span{font-size:13px;color:var(--sub)}.apc svg{width:36px;height:36px;display:block}
@@ -79,47 +79,33 @@ details li{margin-bottom:6px}details ul{padding-left:1.2em;margin:0}
 .note{font-size:14px;margin:0 0 12px}.center{text-align:center}
 #shot img{width:100%;border-radius:14px;border:2px solid var(--line)}
 
-/* ---- SUMMITの勢いを出す面の色とペンキ。画面ごとに背景の色が変わる ---- */
-body{--b:var(--teal);background:var(--b);transition:background-color .45s;min-height:100vh;min-height:100dvh;position:relative;overflow-x:hidden}
-body[data-s="2"]{--b:#FF6A2B}body[data-s="3"]{--b:#FFC233}
-body::after{content:"";position:fixed;left:-30px;bottom:-40px;width:230px;height:230px;background:url(/img/summit2027/paint_bl.webp) left bottom/contain no-repeat;z-index:0;pointer-events:none}
-.hero{background:var(--navy);color:#fff;padding:10px 16px 54px}
-.hero::before{left:-46px;top:-58px;width:190px;height:239px}.hero::after{right:-30px;top:-34px;width:112px;height:312px}
-.hero .lg{width:min(150px,42vw);background:#fff;padding:8px 16px;box-sizing:content-box;clip-path:polygon(12px 0,100% 0,calc(100% - 12px) 100%,0 100%)}
-.hero h1{margin:8px 0;font-size:clamp(18px,5.3vw,32px)}.hero h1 i{background:var(--btn)}
-.day{background:#FFC233;color:var(--navy);padding:3px 26px}.day .num{font-size:44px}
+/* ---- 落ち着いた見た目：色は紺と青緑、ボタンだけオレンジ。ペンキは1画面目の上だけ ---- */
+body{background:#EEF5F7;min-height:100vh;min-height:100dvh}
+.hero{background:var(--navy);color:#fff;padding:18px 16px 56px}
+.hero::before{left:-70px;top:-84px;width:168px;height:211px}.hero::after{right:-46px;top:-60px;width:92px;height:256px}
+.hero .lg{width:min(140px,40vw);background:#fff;padding:8px 14px;box-sizing:content-box;border-radius:10px}
+.hero h1{margin:12px 0 8px;font-size:clamp(17px,5.2vw,28px)}.hero h1 i{background:none;color:#5FD3CF;padding:0;margin:0;transform:none;animation:none}
+.day{background:none;padding:0;clip-path:none;gap:14px}.day .num{font-size:42px}.day span{border-left:2px solid var(--teal);padding-left:14px}
 .facts a{color:#fff}
-.card{border:3px solid var(--navy);box-shadow:5px 6px 0 var(--navy)}
-#fm{animation:in .38s cubic-bezier(.2,1.2,.4,1)}@keyframes in{from{transform:translateX(36px);opacity:0}}
-.steps{gap:0;margin:-14px -14px 12px;border-radius:14px 14px 0 0;overflow:hidden;background:#DDE7EC}
-.steps li{border:0;padding:0 4px 0 10px;min-height:46px;display:flex;align-items:center;justify-content:center;gap:5px;font-size:13px;color:var(--sub);white-space:nowrap}
-.steps li .num{font-size:20px;line-height:1}
-.steps li.done{background:var(--teal);color:var(--navy)}
-.steps li[aria-current]{background:var(--navy);color:#fff;flex:1.25;font-size:15px;clip-path:polygon(9px 0,100% 0,calc(100% - 9px) 100%,0 100%);margin:0 -5px;position:relative;z-index:1}
-.steps li[aria-current]:first-child{clip-path:polygon(0 0,100% 0,calc(100% - 9px) 100%,0 100%);margin-left:0}.steps li[aria-current]:last-child{clip-path:polygon(9px 0,100% 0,100% 100%,0 100%);margin-right:0}
-.steps li[aria-current] .num{font-size:28px;color:#FFC233}
+.top::after{display:none}
+.card{box-shadow:0 4px 18px rgba(2,16,43,.09)}
+.steps{gap:6px;margin-bottom:14px}
+.steps li{display:flex;align-items:center;gap:5px;border-top:4px solid #D5E1E6;padding-top:6px;font-size:12px;white-space:nowrap}
+.steps li .num{font-size:14px}
+.steps li.done,.steps li[aria-current]{border-color:var(--teal)}.steps li[aria-current]{color:var(--navy);font-size:13px}.steps li[aria-current] .num{color:var(--teal-d)}
 .tiles{gap:7px;grid-template-columns:repeat(2,minmax(0,1fr))}.tiles.how{grid-template-columns:repeat(3,minmax(0,1fr))}
-.tiles .opt{position:relative;min-height:50px;padding:5px 8px;gap:8px;font-size:13px;line-height:1.35;border:2px solid var(--line);transition:transform .15s,background-color .15s}
-.tiles.how .opt{flex-direction:column;justify-content:center;text-align:center;gap:3px;min-height:64px;padding:5px 3px;font-size:12px}
-.tiles.why .opt:last-child:nth-child(odd){grid-column:1/-1;justify-content:center}
-.tiles svg{width:30px;height:30px;flex:none;padding:5px;border-radius:9px;background:var(--c);fill:none;stroke:#fff;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
-.tiles.how svg{width:27px;height:27px;padding:4px}
-.opt:has(input:checked){background:var(--navy);border-color:var(--navy);color:#fff}
-.tiles .opt:has(input:checked){transform:rotate(-1.5deg) scale(1.04);z-index:1;box-shadow:3px 4px 0 #FFC233}
-.btn{border:3px solid var(--navy);box-shadow:3px 4px 0 var(--navy);transition:transform .1s,box-shadow .1s}.btn.s{border-width:3px}
-.btn:active{transform:translate(3px,4px);box-shadow:0 0 0 var(--navy)}
-.btn.go::after{content:"";width:11px;height:11px;border:solid #fff;border-width:4px 4px 0 0;transform:rotate(45deg);margin-left:10px}
-.btn.go:disabled::after{display:none}
-.card.wow{background:var(--btn);overflow:hidden}.wow h2{font-size:25px}
-#fm details{border:2px solid var(--navy);border-radius:12px;margin:8px 0;padding:0 12px;background:#FFF3CF}#fm details+details{background:#FFE6DB}
+.tiles .opt{min-height:50px;padding:5px 9px;gap:9px;font-size:13px;line-height:1.35;border-width:1.5px}
+.tiles.how .opt{flex-direction:column;justify-content:center;text-align:center;gap:3px;min-height:62px;padding:5px 3px;font-size:12px}
+.tiles.why .opt:last-child:nth-child(odd){grid-column:1/-1}
+.tiles svg{width:22px;height:22px;flex:none;fill:none;stroke:var(--teal-d);stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.opt:has(input:checked){background:#DDF3F1;border-color:var(--teal-d);box-shadow:inset 0 0 0 1px var(--teal-d)}
+.btn.s{border-width:1.5px}
+.card.wow{background:#fff;color:var(--navy);border-top:5px solid var(--teal)}.wow h2{color:var(--teal-d)}
+#fm details{border:1.5px solid var(--line);border-radius:12px;margin:8px 0;padding:0 12px}
 #fm summary{text-decoration:none;list-style:none;display:flex;align-items:center;justify-content:space-between;gap:8px}#fm summary::-webkit-details-marker{display:none}
-#fm summary::after{content:"";width:9px;height:9px;flex:none;border:solid var(--navy);border-width:0 3px 3px 0;transform:rotate(45deg);margin:0 4px 4px}#fm details[open] summary::after{transform:rotate(225deg);margin:4px 4px 0}
-.party{position:fixed;inset:0;overflow:hidden;pointer-events:none;z-index:9}.party i{position:absolute;top:-24px;width:9px;height:16px;border:1.5px solid var(--navy);animation:fall 2.8s cubic-bezier(.3,.2,.6,1) forwards}
-@keyframes fall{to{transform:translate(var(--x),108vh) rotate(var(--r))}}
-.test{position:relative;z-index:2}
-@media(max-width:350px){.day .num{font-size:34px}.day{padding:3px 18px}.day{font-size:12px}.hero h1{font-size:16px}.tiles.why svg{width:24px;height:24px;padding:4px}.tiles.why .opt{gap:6px;padding:5px 6px}.steps li{font-size:11px;padding-left:6px}.steps li[aria-current]{font-size:13px}.tiles.how .opt{font-size:11px}.tiles .opt{font-size:12px}}
-@media(min-width:720px){.hero .lg{width:210px}.hero::before{width:320px;height:402px}.hero::after{width:190px;height:529px}body::after{width:420px;height:420px}}
-@media(prefers-reduced-motion:reduce){#fm{animation:none}body,.btn,.tiles .opt{transition:none}.tiles .opt:has(input:checked){transform:none}}
+#fm summary::after{content:"";width:8px;height:8px;flex:none;border:solid var(--teal-d);border-width:0 2px 2px 0;transform:rotate(45deg);margin:0 4px 4px}#fm details[open] summary::after{transform:rotate(225deg);margin:4px 4px 0}
+@media(max-width:350px){.day .num{font-size:34px}.day{gap:10px}.day span{font-size:12px;padding-left:10px}.hero h1{font-size:16px}.tiles.why .opt{gap:6px;padding:5px 7px}.steps li{font-size:11px}.steps li[aria-current]{font-size:12px}.tiles.how .opt{font-size:11px}.tiles .opt{font-size:12px}}
+@media(min-width:720px){.hero .lg{width:190px}.hero::before{left:-60px;top:-90px;width:240px;height:302px}.hero::after{right:-40px;width:140px;height:390px}}
 </style></head>
 <body>
 <div class="test" id="test" hidden>確認用の画面です。ここでの申込は、本番には入りません</div>
@@ -147,14 +133,14 @@ const api=async(a,b)=>{let r;try{r=await fetch("/api/entry?a="+a,b?{method:"POST
   const j=await r.json().catch(()=>({}));if(!r.ok)throw Object.assign(new Error(j.error||"うまく処理できませんでした。もう一度お試しください"),{status:r.status,field:j.field});return j};
 const newRid=()=>[...crypto.getRandomValues(new Uint8Array(12))].map(x=>x.toString(16).padStart(2,"0")).join("");let rid=newRid();
 let ref=new URLSearchParams(location.search).get("r")||"",by="",v={},step=1,busy=false;
-let first=true;const top0=(t,intro)=>{document.body.classList.toggle("intro",!!intro);document.body.dataset.s=main.querySelector("#fm")?step:main.querySelector(".tk")?"t":1;$("ttl").textContent=t;window.scrollTo(0,0);if(first&&intro){first=false;return}first=false;const h=main.querySelector("h2");if(h){h.tabIndex=-1;h.focus({preventScroll:true})}};
+let first=true;const top0=(t,intro)=>{document.body.classList.toggle("intro",!!intro);$("ttl").textContent=t;window.scrollTo(0,0);if(first&&intro){first=false;return}first=false;const h=main.querySelector("h2");if(h){h.tabIndex=-1;h.focus({preventScroll:true})}};
 
 /* ---- 申込の3画面 ---- */
 const sel=(id,label,list,ph)=>`<div class="f"><label for="${id}">${label}</label><select id="${id}"><option value="">${ph}</option>${list.map(x=>`<option ${v[id]===x?"selected":""}>${x}</option>`).join("")}</select></div>`;
 const rad=(id,label,list,one,hp)=>`<fieldset class="f" id="${id}"><legend>${label}</legend><div class="opts ${one?"tiles "+id:""}">${list.map(([k,t],i)=>`<label class="opt"><input type="radio" name="${id}" value="${esc(k)}" ${String(v[id])===k?"checked":""}>${one?tile(id,i):""}<span>${t}</span></label>`).join("")}</div>${hp?`<p class="hp">${hp}</p>`:""}</fieldset>`;
 const I={友:'<circle cx="9" cy="8" r="3.5"/><circle cx="17" cy="9.5" r="2.5"/><path d="M3 20c0-8 12-8 12 0M16 14c4-.5 5 2.5 5 5"/>',旗:'<path d="M6 21V4M6 5c5-3 7 3 13 0v9c-6 3-8-3-13 0"/>',話:'<path d="M4 5h16v11h-8l-5 4v-4H4zM8 9h8M8 12h5"/>',校:'<path d="M2 9l10-5 10 5-10 5zM6 11v5c3 3 9 3 12 0v-5"/>',戻:'<circle cx="12" cy="12" r="8.5"/><path d="M12 7v5l4 2"/>',写:'<rect x="4" y="4" width="16" height="16" rx="5"/><circle cx="12" cy="12" r="3.5"/><path d="M16.5 7.5h.01"/>',音:'<path d="M9 18V5c2 4 5 5 9 5M9 18a3 3 0 1 1-3-3c2 0 3 1 3 3"/>',探:'<circle cx="10.5" cy="10.5" r="6"/><path d="M15 15l5.5 5.5"/>',他:'<path d="M5 12h.01M12 12h.01M19 12h.01"/>',炎:'<path d="M12 3c1 5 6 6 6 11a6 6 0 0 1-12 0c0-3 2-4 2-6 2 1 3 2 3 3 1-2 2-4 1-8z"/>',星:'<path d="M12 3l2.7 5.8 6.3.8-4.6 4.3 1.2 6.2L12 17l-5.6 3.1 1.2-6.2L3 9.6l6.3-.8z"/>',輪:'<circle cx="12" cy="6" r="3"/><circle cx="6" cy="17" r="3"/><circle cx="18" cy="17" r="3"/><path d="M10.5 9L7.5 14M13.5 9l3 5M9 17h6"/>',本:'<path d="M12 6c-3-2-6-2-9-1v13c3-1 6-1 9 1 3-2 6-2 9-1V5c-3-1-6-1-9 1zM12 6v13"/>',笑:'<circle cx="12" cy="12" r="9"/><path d="M8 14c2 3.5 6 3.5 8 0M9 9h.01M15 9h.01"/>',見:'<path d="M2 12c5-8 15-8 20 0-5 8-15 8-20 0z"/><circle cx="12" cy="12" r="3"/>'};
-const ICON={how:[..."友旗話校戻写音探他"],why:[..."炎話星輪本笑見"]},COL=["#F54600","#0F716E","#6B55C9","#D61F69","#1D5FD1"];
-const tile=(id,i)=>`<svg viewBox="0 0 24 24" aria-hidden="true" style="--c:${COL[(i+(id==="why"?2:0))%COL.length]}">${I[ICON[id][i]]}</svg>`;
+const ICON={how:[..."友旗話校戻写音探他"],why:[..."炎話星輪本笑見"]};
+const tile=(id,i)=>`<svg viewBox="0 0 24 24" aria-hidden="true">${I[ICON[id][i]]}</svg>`;
 const head=()=>`<ol class="steps">${["参加者情報","参加目的","確認・同意"].map((t,i)=>`<li class="${i<step-1?"done":""}" ${i===step-1?'aria-current="step"':""}><b class="num">${i+1}</b><span>${t}</span></li>`).join("")}</ol>`;
 function form(){
   const p=by?`<p class="note"><b>友だちの申込です。</b>友だち本人の情報を入れてください。協賛企業に情報を共有することも伝えて、本人の了解をもらってから申し込んでください。</p>`:"";
@@ -164,10 +150,10 @@ function form(){
   ${sel("grade","学年・区分",GRADES,"選択")}${sel("pref","都道府県",PREFS,"選択")}</div>
   <div class="f" id="schoolF"><label for="school">学校名<em>任意</em></label><input id="school" autocomplete="off" maxlength="60" value="${esc(v.school)}"></div>
   <div class="f"><label for="email">メールアドレス<em>お持ちでない方は空欄</em></label><input id="email" type="email" inputmode="email" autocomplete="${by?"off":"email"}" autocapitalize="none" maxlength="254" value="${esc(v.email)}"><p class="hp">入場券と開催前のお知らせを送ります</p></div>
-  <button class="btn o go">次へ</button>`:step===2?`<h2 class="vh">参加目的</h2>
+  <button class="btn o">次へ</button>`:step===2?`<h2 class="vh">参加目的</h2>
   ${rad("how","知ったきっかけ<em>1つ選択</em>",HOWS.map(x=>[x,x]),1)}${rad("why","一番の目的<em>1つ選択</em>",WHYS.map(x=>[x,x]),1)}
   ${by?"":`<div class="f"><label for="goal">SUMMITを通して、なりたい自分<em>任意</em></label><input id="goal" autocomplete="off" maxlength="60" value="${esc(v.goal)}" placeholder="例：やりたいことを人に話せる自分"></div>`}
-  <div class="nav2"><button type="button" class="btn s" id="bk">戻る</button><button class="btn o go">次へ</button></div>`:`<h2 class="vh">確認・同意</h2>
+  <div class="nav2"><button type="button" class="btn s" id="bk">戻る</button><button class="btn o">次へ</button></div>`:`<h2 class="vh">確認・同意</h2>
   ${rad("photo","会場の写真・動画への写り込み",[["true","写ってもよい"],["false","写りたくない"]],0,"公式サイトやSNSで使います。写りたくない方には、当日目印をお渡しします")}
   ${v.grade==="高校1年"?rad("u16","いま15歳ですか",[["true","はい（15歳）"],["false","いいえ（16歳以上）"]]):""}
   <div class="f" id="guard" hidden><label class="chk"><input type="checkbox" id="guardC" ${v.guard?"checked":""}><span>保護者と一緒に、申込の内容・協賛企業への情報の共有・当日の注意事項を確認し、保護者が同意しました</span></label></div>
@@ -196,7 +182,7 @@ function form(){
   <li>これらは、主催者の故意または過失による損害について、主催者の責任をなくすものではありません</li></ul></details>
   <div class="f" id="agree"><label class="chk"><input type="checkbox" id="agreeC" ${v.agree?"checked":""}><span>個人情報の扱いと当日の注意事項を確認し、同意します</span></label></div>
   <div class="hp0" aria-hidden="true"><label>ここには何も入れないでください<input id="web" tabindex="-1" autocomplete="off"></label></div>
-  <p class="bad" id="err" role="alert"></p><div class="nav2"><button type="button" class="btn s" id="bk">戻る</button><button class="btn o go" id="go">申し込む</button></div>`)+`</form>${step===1&&tks().length?`<p class="center"><button class="lnk" id="mine">申込済みの入場券を見る</button></p>`:""}`;
+  <p class="bad" id="err" role="alert"></p><div class="nav2"><button type="button" class="btn s" id="bk">戻る</button><button class="btn o" id="go">申し込む</button></div>`)+`</form>${step===1&&tks().length?`<p class="center"><button class="lnk" id="mine">申込済みの入場券を見る</button></p>`:""}`;
   const f=$("fm");f.onsubmit=e=>{e.preventDefault();next()};if($("bk"))$("bk").onclick=()=>{grab();step--;form()};if($("mine"))$("mine").onclick=()=>{by="";ticket(0)};
   const sync=()=>{if($("schoolF"))$("schoolF").hidden=NOSCHOOL.includes($("grade").value);if($("guard"))$("guard").hidden=!isU16()};f.onchange=sync;f.oninput=e=>{const b=e.target.closest(".f");if(b)b.querySelectorAll(".bad").forEach(x=>x.remove())};sync();top0(by?"友だちの申込":"参加申込",step===1&&!by);
 }
@@ -238,15 +224,12 @@ function dup(mailed){main.innerHTML=`<div class="card"><h2>この内容は申込
 /* ---- 入場券 ---- */
 const ic=(bg,p)=>`<svg viewBox="0 0 46 46" aria-hidden="true"><rect width="46" height="46" rx="12" fill="${bg}"/><g fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">${p}</g></svg>`;
 const APP_UL=`<ul>
-<li>${ic("#D93E00",'<circle cx="17" cy="18" r="5"/><circle cx="31" cy="20" r="4"/><path d="M8 34c1-7 17-7 18 0M29 29c5-1 9 1 9 5"/>')}<div><b>当日までに、来る人がわかる</b><span>登録した人のやりたいことを見て、話したい人を見つけられます</span></div></li>
-<li>${ic("#02102B",'<rect x="9" y="12" width="28" height="22" rx="4"/><circle cx="18" cy="21" r="3"/><path d="M14 29h8M27 20h5M27 26h5"/>')}<div><b>画面を見せるだけで自己紹介</b><span>やりたいことが大きく出る、自分のカードを作れます</span></div></li>
-<li>${ic("#6B55C9",'<path d="M9 12h28v18H22l-7 6v-6H9z"/><path d="M17 21l4 4 8-8"/>')}<div><b>話した人が残る</b><span>会った日とメモを記録して、イベントのあとも見返せます</span></div></li>
+<li>${ic("#0F716E",'<circle cx="17" cy="18" r="5"/><circle cx="31" cy="20" r="4"/><path d="M8 34c1-7 17-7 18 0M29 29c5-1 9 1 9 5"/>')}<div><b>当日までに、来る人がわかる</b><span>登録した人のやりたいことを見て、話したい人を見つけられます</span></div></li>
+<li>${ic("#0F716E",'<rect x="9" y="12" width="28" height="22" rx="4"/><circle cx="18" cy="21" r="3"/><path d="M14 29h8M27 20h5M27 26h5"/>')}<div><b>画面を見せるだけで自己紹介</b><span>やりたいことが大きく出る、自分のカードを作れます</span></div></li>
+<li>${ic("#0F716E",'<path d="M9 12h28v18H22l-7 6v-6H9z"/><path d="M17 21l4 4 8-8"/>')}<div><b>話した人が残る</b><span>会った日とメモを記録して、イベントのあとも見返せます</span></div></li>
 <li>${ic("#0F716E",'<rect x="10" y="11" width="26" height="25" rx="4"/><path d="M10 19h26M17 8v6M29 8v6M17 27h4M25 27h4"/>')}<div><b>自分だけの予定表</b><span>見たいプログラムを選んで、マップと一緒に確認できます</span></div></li></ul>`;
 function qr(id){const q=qrcode(0,"M");q.addData("NX27:"+id);q.make();return q}
 const qrURL=id=>qr(id).createDataURL(8,24),fmt=id=>id.match(/.{4}/g).join("-");
-/* 申込完了のときだけ、ペンキの紙吹雪を散らす（動きを減らす設定の人には出さない） */
-function party(){if(matchMedia("(prefers-reduced-motion:reduce)").matches)return;const d=document.createElement("div");d.className="party";d.setAttribute("aria-hidden","true");
-  d.innerHTML=Array.from({length:44},(_,i)=>`<i style="left:${Math.random()*100}%;background:${["#F54600","#40BCB8","#FFC233","#6B55C9","#fff"][i%5]};--x:${Math.random()*160-80}px;--r:${Math.random()*900-450}deg;animation-delay:${Math.random()*.5}s;${i%3?"":"border-radius:50%;width:12px"}"></i>`).join("");document.body.append(d);setTimeout(()=>d.remove(),3600)}
 function ticket(i,msg){
   const a=tks(),c=a[i]||a[0];if(!c){step=1;return form()}i=a.indexOf(c);const t=c.v,off=t.status!=="ok";
   const own=a.find(x=>x.own&&x.v.status==="ok"),left=own?3-Math.max(own.v.kids||0,0):0;
@@ -259,7 +242,6 @@ function ticket(i,msg){
   <div class="card">${c.own&&left>0?`<h2>友だちと一緒に参加</h2><button class="btn t" id="add">友だちの分も申し込む（あと${left}人）</button>`:`<h2>友だちを誘う</h2>`}<button class="btn s" id="inv">友だちに申込ページを送る</button><p class="note center" id="invm" role="status" style="margin:8px 0 0"></p></div>
   <p class="center" id="cx"><button class="lnk" id="cancel">参加を取り消す</button></p>`}
   ${off?`<p class="center"><button class="lnk" id="nw">新しく申し込む</button></p>`:""}`;
-  if(msg&&!off)party();
   main.querySelectorAll("[data-i]").forEach(b=>b.onclick=()=>ticket(+b.dataset.i));
   const on=(id,f)=>{if($(id))$(id).onclick=f};
   on("save",()=>shot(t));on("add",()=>{by=own.t;v={};step=1;form()});on("nw",()=>{by="";v={};step=1;form()});
