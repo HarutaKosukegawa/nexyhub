@@ -9,6 +9,7 @@
 // Vercelの確認用環境（preview）では保存先を preview/ に分け、本番の申込と混ざらないようにする。
 import crypto from "node:crypto";
 import { TEXT } from "./_entry-text.js";
+import { ticketMail, REMIND, remindNow } from "./_entry-mail.js";
 
 const PRE = process.env.VERCEL_ENV === "preview" ? "preview/" : "";
 const SITE = () => (process.env.VERCEL_ENV === "preview" && process.env.VERCEL_URL ? "https://" + process.env.VERCEL_URL : "https://www.nexyhub.jp");
@@ -161,19 +162,19 @@ function ics(e, off) {
     "ORGANIZER;CN=NEXY SUMMIT:mailto:info@nexyhub.jp", "ATTENDEE;CUTYPE=INDIVIDUAL;ROLE=REQ-PARTICIPANT;PARTSTAT=ACCEPTED;RSVP=FALSE:mailto:" + e.email,
     "STATUS:" + (off ? "CANCELLED" : "CONFIRMED"), "TRANSP:OPAQUE", ...(off ? [] : ["BEGIN:VALARM", "ACTION:DISPLAY", "DESCRIPTION:NEXY SUMMIT 2027", "TRIGGER:-P1D", "END:VALARM"]), "END:VEVENT", "END:VCALENDAR", ""].map(fold).join("\r\n");
 }
-async function sendTicket(e, t, off) {
+const ticketURL = (e, t) => `${SITE()}/entry#t=${t}&m=${mailKey(e.id)}`;
+// rem＝リマインド（_entry-mail.js の REMIND の1つ）。無料プランの間は、申込の控えの分を1日30通残しておく
+async function sendTicket(e, t, off, rem) {
   if (!e.email || !(process.env.RESEND_API_KEY || process.env.SUMMIT_FS_DIR)) return false;
   // 有料プランにしたら ENTRY_MAIL_PAID=1 を入れる（数を数えずに送る）。入れるまでは、アプリの「メールで戻る」と合わせて1日100通まで（無料プランの上限。本人の指示で、運営のログイン用には分けない）
   if (!process.env.ENTRY_MAIL_PAID) {
-    const day = jstDay(), max = MAIL_MAX(); let ok = false;
+    const day = jstDay(), max = MAIL_MAX() - (rem ? 30 : 0); let ok = false;
     await updateJ("db/mailcount.json", (d) => { if (d.day !== day) { d.day = day; d.n = 0; } ok = d.n < max; if (!ok) return false; d.n++; }, { day: "", n: 0 });
     if (!ok) return false;
   }
-  const subject = off ? "NEXY SUMMIT 2027 参加の取り消し" : "NEXY SUMMIT 2027 お申し込みの控え（入場券）", cal = ics(e, off);
-  const text = off ? `${e.name} さん\n\nNEXY SUMMIT 2027 への参加の取り消しを受け付けました。\nカレンダーに入った予定は、自動で消えることがあります。残っているときは、手動で消してください。\n\nもう一度参加するときは、入場券のページの「もう一度参加する」を押してください。\n${SITE()}/entry\n\n学生団体NEXY` : `${e.name} さん\n\nNEXY SUMMIT 2027 へのお申し込みを受け付けました。\n当日は、下のページに出るQRコードを受付で見せてください。\n\n入場券・参加者アプリ：${SITE()}/entry#t=${t}&m=${mailKey(e.id)}\n\n日時：2027年3月26日（金）10:30開場（予定）\n会場：大田区産業プラザPiO 大展示ホール\n参加費：無料\n\n・画面のQRコードは、画像で保存しておくと電波がなくても使えます\n・同じページから、参加者アプリにログインした状態で入れます\n・カレンダーに予定が入らないときは、入場券のページの「Googleカレンダーに追加」から入れられます
-・スマートフォンがなくても、受付で名前を伝えれば入場できます\n・来られなくなったときは、入場券のページから取り消せます\n・このメールのリンクは、ほかの人に送らないでください\n\n心当たりがない場合は、info@nexyhub.jp までお知らせください。\n\n学生団体NEXY`;
-  if (process.env.SUMMIT_FS_DIR && !process.env.RESEND_API_KEY) { await (await getStore()).write(`mail/${e.email}.txt`, subject + "\n" + text + "\n" + cal); return true; }
-  const send = () => fetch("https://api.resend.com/emails", { method: "POST", headers: { authorization: "Bearer " + process.env.RESEND_API_KEY, "content-type": "application/json", "idempotency-key": "entry-" + e.id + "-" + (e.mailN || 0) }, body: JSON.stringify({ from: process.env.MAIL_FROM || "NEXY SUMMIT <noreply@nexyhub.jp>", to: [e.email], reply_to: "info@nexyhub.jp", subject, text, attachments: [{ filename: "nexy-summit-2027.ics", content: Buffer.from(cal).toString("base64"), content_type: `text/calendar; charset=utf-8; method=${off ? "CANCEL" : "REQUEST"}` }] }) });
+  const cal = rem ? "" : ics(e, off), { subject, text } = off ? { subject: "NEXY SUMMIT 2027 参加の取り消し", text: `${e.name} さん\n\nNEXY SUMMIT 2027 への参加の取り消しを受け付けました。\nカレンダーに入った予定は、自動で消えることがあります。残っているときは、手動で消してください。\n\nもう一度参加するときは、入場券のページの「もう一度参加する」を押してください。\n${SITE()}/entry\n\n学生団体NEXY` } : (rem ? rem.mail : ticketMail)(e.name, ticketURL(e, t), SITE());
+  if (process.env.SUMMIT_FS_DIR && !process.env.RESEND_API_KEY) { await (await getStore()).write(`mail/${rem ? rem.k + "-" : ""}${e.email}.txt`, subject + "\n" + text + "\n" + cal); return true; }
+  const send = () => fetch("https://api.resend.com/emails", { method: "POST", headers: { authorization: "Bearer " + process.env.RESEND_API_KEY, "content-type": "application/json", "idempotency-key": "entry-" + e.id + "-" + (rem ? rem.k : e.mailN || 0) }, body: JSON.stringify({ from: process.env.MAIL_FROM || "NEXY SUMMIT <noreply@nexyhub.jp>", to: [e.email], reply_to: "info@nexyhub.jp", subject, text, ...(rem ? {} : { attachments: [{ filename: "nexy-summit-2027.ics", content: Buffer.from(cal).toString("base64"), content_type: `text/calendar; charset=utf-8; method=${off ? "CANCEL" : "REQUEST"}` }] }) }) });
   // 送信サービスは1秒10通まで。混んでいたら1回だけ待って送り直し、だめなら定期の送り直し（a=mailrest）に任せる
   for (let i = 0; i < 2; i++) {
     const r = await send(); if (r.ok) return true;
@@ -181,7 +182,7 @@ async function sendTicket(e, t, off) {
     await new Promise((x) => setTimeout(x, 800 + Math.random() * 1400));
   }
 }
-const trySend = (e, t, off) => sendTicket(e, t, off).catch((x) => { console.error("entry mail", x && x.message); return false; });
+const trySend = (e, t, off, rem) => sendTicket(e, t, off, rem).catch((x) => { console.error("entry mail", x && x.message); return false; });
 
 /* ---------------- 入力の確認 ---------------- */
 function clean(b, c) {
@@ -209,7 +210,7 @@ function clean(b, c) {
   e.share = true; // 協賛企業への共有は全員（申込画面に明記し、同意したうえで申し込む。15歳以下は保護者の同意も必須）
   return e;
 }
-const row = (e) => ({ n: e.name, k: e.kana, g: e.grade, s: e.school, p: e.pref, m: e.email, h: e.how, w: e.why, un: e.email && !e.mailAt && e.status === "ok" ? 1 : 0, ph: e.photo, sh: !!e.share, u: !!e.u16, c: e.care, gl: e.goal || "", x: e.x || [], in: e.intro || "", r: e.ref || "", by: e.by || "", ap: e.app ? 1 : 0, d: e.day ? 1 : 0, st: e.status, at: e.at, me: refOf(e.id) });
+const row = (e) => ({ n: e.name, k: e.kana, g: e.grade, s: e.school, p: e.pref, m: e.email, h: e.how, w: e.why, un: e.email && !e.mailAt && e.status === "ok" ? 1 : 0, ph: e.photo, sh: !!e.share, u: !!e.u16, c: e.care, gl: e.goal || "", x: e.x || [], in: e.intro || "", r: e.ref || "", by: e.by || "", ap: e.app ? 1 : 0, d: e.day ? 1 : 0, st: e.status, at: e.at, rm: e.rm || {}, me: refOf(e.id) });
 
 // 名簿：1件ずつの申込（正本）のうち、前回から変わった分だけを読んで控えを更新する
 async function gather(prefix, index, map) {
@@ -291,7 +292,7 @@ async function start(req, b, e, f) {
   return enter(c, true);
 }
 
-const cfgView = (c) => ({ open: isOpen(c), openedAt: c.openedAt || 0, desk: !!c.desk, dn: c.dn !== false, undo: !!c.prev, at: c.at || 0, text: textOf(c) });
+const cfgView = (c) => ({ open: isOpen(c), openedAt: c.openedAt || 0, desk: !!c.desk, dn: c.dn !== false, rem: !!c.rem, undo: !!c.prev, at: c.at || 0, text: textOf(c) });
 // 参加者には未成年が多いので、代表以外の運営が受付の画面で名前を見られるのは、当日か、代表が練習用に開けたときだけ
 const deskOK = async () => jstDay() === DAY || !!(await cfg()).desk;
 
@@ -317,14 +318,24 @@ async function route(req) {
         if (await trySend(e, t)) n++; else { await updateJ(pf(x.id), (d) => { d.mailAt = 0; }, e); break; } // 上限に達したら、次の回に続ける
         await new Promise((r) => setTimeout(r, process.env.SUMMIT_FS_DIR ? 0 : 150));
       }
+      // リマインド：代表が設定でオンにしたときだけ、決めた日時に1人1通ずつ送る
+      const rem = remindNow(Date.now()); let rn = 0;
+      if (rem && (await cfg(true)).rem) for (const x of all.filter((x) => x.st === "ok" && x.m && !x.un && x.at < rem.skip && !(x.rm || {})[rem.k])) {
+        if (Date.now() > end) break;
+        let mine = false; const e = await updateJ(pf(x.id), (d) => { mine = d.status === "ok" && !(d.rm || {})[rem.k]; if (!mine) return false; d.rm = { ...(d.rm || {}), [rem.k]: Date.now() }; }, {});
+        const t = mine && unseal(e.t); if (!mine || !validT(t)) continue;
+        if (await trySend(e, t, false, rem)) rn++; else { await updateJ(pf(x.id), (d) => { delete d.rm[rem.k]; }, e); break; }
+        await new Promise((r) => setTimeout(r, process.env.SUMMIT_FS_DIR ? 0 : 150));
+      }
       await mailAlert(await roster()).catch((x) => console.error("entry alert", x && x.message));
-      return json({ ok: true, n, left: rest.length - n });
+      return json({ ok: true, n, left: rest.length - n, ...(rn ? { rn } : {}) });
     }
-    if (!["list", "role", "config"].includes(a)) return err("not found", 404);
+    if (!["list", "role", "config", "mails"].includes(a)) return err("not found", 404);
     const who = await role(req);
     if (a === "role") return json({ role: who, desk: who === "owner" || (who && (await deskOK())) ? 1 : 0 });
     if (who !== "owner") return err("管理者だけが見られます", 403);
     if (a === "config") { const c = await cfg(true); return json(cfgView(c)); }
+    if (a === "mails") { const u = `${SITE()}/entry#…`, of = (label, when, f) => ({ label, when, ...f("（名前）", u, SITE()) }); return json({ mails: [of("申込の控え", "申込の直後", ticketMail), ...REMIND.map((r) => of(r.label, r.when, r.mail))] }); }
     const day = /^\d{4}-\d{2}-\d{2}$/.test(new URL(req.url).searchParams.get("day") || "") ? new URL(req.url).searchParams.get("day") : jstDay() < DAY ? jstDay() : DAY; // 当日までは今日の分（練習で使えるように）
     const [rows, vs] = await Promise.all([roster(), visits(day)]), by = Object.fromEntries(vs.map((v) => [v.id, v.l]));
     return json({ day, rows: rows.map(({ _v, id, ...x }) => ({ ...x, id, v: by[id] || [] })) });
@@ -413,6 +424,7 @@ async function route(req) {
       if (typeof b.open === "boolean") { d.open = b.open; if (b.open && !d.openedAt) d.openedAt = Date.now(); }
       if (typeof b.desk === "boolean") d.desk = b.desk;
       if (typeof b.dn === "boolean") d.dn = b.dn;
+      if (typeof b.rem === "boolean") d.rem = b.rem;
       d.at = Date.now();
     }, { v: 0 });
     if (bad) return err(bad, 409);
