@@ -1418,7 +1418,10 @@ function mailOther(tok){openSheet(`<h3>前に登録したカードがありま�
     <button class="btn s" id="moNew" style="width:100%;min-height:52px">いまのカードを使う</button><p class="note" style="margin:6px 2px 0">メールは、いまのカードに付け替えます。前のカードは残ります。</p>`,"カードの選択");
   const go=use=>async()=>{$("moOld").disabled=$("moNew").disabled=true;try{const r=await api("mail_choose",{tok,use});if(use==="old")await enterCard(r);else mailDone()}catch(x){if($("moErr")){$("moErr").textContent=x.message;$("moOld").disabled=$("moNew").disabled=false}}};
   $("moOld").onclick=go("old");$("moNew").onclick=go("new")}
-function entryHTML(e){return e.entry?`<div class="entry"><b>参加には申込が必要です</b><span>アプリに登録しただけでは、申込になりません。</span><a class="btn o" href="${esc(e.entry)}" target="_blank" rel="noopener">参加を申し込む</a></div>`
+/* 参加申込（/entry）で受け取った入場券。この端末の控えを見て、入場券への入口を出し、アプリのカードと申込をつなぐ */
+const myTicket=()=>{try{return(JSON.parse(localStorage.getItem("nexy27-ticket"))||[]).find(x=>x&&x.own&&x.v&&x.v.status==="ok")||null}catch(e){return null}};
+async function linkTicket(){const k=myTicket();if(!k||!myProfile())return;try{await fetch("/api/entry?a=link",{method:"POST",credentials:"same-origin",headers:{"content-type":"application/json"},body:JSON.stringify({t:k.t})})}catch(e){}}
+function entryHTML(e){return e.id==="summit27"&&myTicket()?`<div class="entry"><b>参加申込は完了しています</b><span>当日は、受付で入場券のQRを見せてください。</span><a class="btn o" href="/entry">入場券を見る</a></div>`:e.entry?`<div class="entry"><b>参加には申込が必要です</b><span>アプリに登録しただけでは、申込になりません。</span><a class="btn o" href="${esc(e.entry)}" target="_blank" rel="noopener">参加を申し込む</a></div>`
   :`<div class="entry"><b>${e.id==="summit27"?"参加申込は2027年1月に始まる予定です":"参加申込は近日受付開始です"}</b><span>アプリに登録しただけでは、申込になりません。始まったらInstagramでお知らせします。</span><a class="btn o" href="${IG_URL}" target="_blank" rel="noopener">NEXYのInstagramを見る</a></div>`}
 
 /* ---------- program parts ---------- */
@@ -1921,7 +1924,7 @@ async function onSave(e){
   const isNew=!myProfile();
   if(myProfile())v.open=!!myProfile().open;
   const payload={profile:v,prefs:{plan:[...fav],talk:[...talk],met,came,seen:noticeSeen}};if(photoChanged)payload.photo=draftPhoto||"";
-  try{const r=await api("register",payload);setMe(r);dropDraft();await loadPeople();pcardLink();
+  try{const r=await api("register",payload);setMe(r);dropDraft();await loadPeople();pcardLink();linkTicket();
     closeSheet();tab="people";render();if(r.created){lsSet("nexy27-codewait","1");setTimeout(showShot,260)}else toast(isNew?"登録しました":"保存しました");}
   catch(x){btn.disabled=false;btn.textContent="もう一度保存する";err.textContent=x.message}
 }
@@ -2903,6 +2906,9 @@ async function boot(){
   }catch(e){apiOK=e.status===0?null:false;apiSetup=e.status===503}
   await Promise.all([loadPeople(),loadNotices()]);
   if(lsGet("nexy27-codewait")&&myCode&&!document.querySelector("#sheetRoot .scrim"))showShot();else if(pend&&!document.querySelector("#sheetRoot .scrim"))openCheckin();
+  linkTicket();
+  // 入場券の「アプリに自分のカードを作る」から来た人は、名前と学年が入った登録画面を開く
+  if(location.hash==="#card"){history.replaceState(null,"",location.pathname);if(apiOK&&!myProfile()&&!document.querySelector("#sheetRoot .scrim"))openRegister()}
   pcardSync().then(ok=>{if(ok&&tab==="my")render()});
   setInterval(()=>{if(!document.hidden)loadNotices()},90000);
   setInterval(()=>{if(!document.hidden&&(tab==="people"||tab==="admin"))loadPeople()},180000);
