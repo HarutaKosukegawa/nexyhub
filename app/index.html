@@ -1191,6 +1191,9 @@ body.certopen{overflow:hidden}
 .entry{margin-top:12px;border:2px solid var(--orange);border-radius:16px;padding:14px;display:grid;gap:6px;background:var(--orange-tint)}.entry b{font-size:16px;font-weight:900}.entry span{font-size:13px;line-height:1.6}.entry .btn{margin-top:4px}
 a.btn{display:flex;align-items:center;justify-content:center;text-decoration:none}
 .fld.bad input[type=text],.fld.bad textarea{border-color:var(--orange)!important;background:var(--orange-tint)!important}.fbad{color:var(--orange);font-size:13px;font-weight:900;margin:6px 0 0}
+.entry.came{border-color:var(--teal);background:var(--teal-tint)}
+.here-p{min-width:0;min-height:40px;align-content:center;border-radius:0!important;display:grid!important;text-align:left!important;background:none!important;border:0!important;padding:0!important;color:var(--ink)!important}
+.mlin{font-size:16px;width:100%;border:1px solid var(--line);background:var(--bg);border-radius:10px;padding:12px}.mlin.c6{font-size:24px;letter-spacing:.4em;text-align:center}
 .lost{margin-top:16px}.lost ol{margin:8px 0 0;padding-left:1.3em;display:grid;gap:8px;font-size:13px;line-height:1.6}
 .evc-l{display:grid;gap:3px}.evc-l small{font-size:12px;font-weight:800;color:var(--ec,#40BCB8);letter-spacing:.04em}.evc-l b{font-size:19px;font-weight:900}.evc-l span{font-size:12px;opacity:.8}
 .evc-r{display:flex;align-items:center;gap:6px;font-size:12px;white-space:nowrap}.evc-r b{font-size:22px;color:#F54600;margin:0 2px}.evc-r i{font-style:normal;font-size:26px;opacity:.7}
@@ -1280,12 +1283,12 @@ const EVENT=new Date("2027-03-26T10:00:00+09:00");
 /* ---------- state ---------- */
 let mapZoom=matchMedia("(min-width:900px)").matches;
 let tab="home",pf="time",mapView="floor",zoneSel="ent",nowT="11:00",pq="",ptag="all";
-let fav=new Set(),talk=new Set(),met={},mq="";
+let fav=new Set(),talk=new Set(),met={},mq="",came={},hereIds={},myMail=false;
 let people=[],peopleState="loading"; // loading | ready | off
 let staffMe=null,staffList=null,stLoading=false,admSrm=null,alEmail="";
 let uid=null,meP=null,isAdmin=false,canWrite=null,apiOK=null,apiSetup=false,peopleCount=0,lockWants=[],myCode=null;
 const lsGet=k=>{try{return localStorage.getItem(k)}catch(e){return null}},lsSet=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}},lsDel=k=>{try{localStorage.removeItem(k)}catch(e){}};
-try{fav=new Set(JSON.parse(localStorage.getItem("nexy27-plan")||"[]"));talk=new Set(JSON.parse(localStorage.getItem("nexy27-talk")||"[]"));met=JSON.parse(localStorage.getItem("nexy-met")||"{}")||{}}catch(e){}
+try{fav=new Set(JSON.parse(localStorage.getItem("nexy27-plan")||"[]"));talk=new Set(JSON.parse(localStorage.getItem("nexy27-talk")||"[]"));met=JSON.parse(localStorage.getItem("nexy-met")||"{}")||{};came=JSON.parse(localStorage.getItem("nexy-came")||"{}")||{}}catch(e){}
 const todayJ=()=>jstNow().toISOString().slice(0,10);
 const fmtD=d=>{const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(d||"");return m?`${m[1]}年${+m[2]}月${+m[3]}日`:""};
 function mergeMet(x){if(x&&typeof x==="object")for(const k in x)if(!met[k])met[k]=x[k]}
@@ -1308,12 +1311,14 @@ async function api(a,payload){
   if(!r.ok){const x=new Error(j.error||"うまく処理できませんでした");x.status=r.status;throw x}
   return j;
 }
-function setMe(j){if(j.me){meP=j.me;uid=j.me.id;if(j.code){myCode=j.code;lsSet("nexy27-code",j.code)}}else{meP=null;uid=null}if(j.role)isAdmin=j.role==="admin";if("staff" in j)staffMe=j.staff||null}
+function setMe(j){if(j.me){meP=j.me;uid=j.me.id;if(j.code){myCode=j.code;lsSet("nexy27-code",j.code)}}else{meP=null;uid=null}if(j.role)isAdmin=j.role==="admin";if("staff" in j)staffMe=j.staff||null;if("mail" in j)myMail=!!j.mail}
+// 保存してあった予定・話した人・参加したイベントを、手元の分に足す
+function mergePrefs(x){if(!x)return;(x.plan||[]).forEach(i=>fav.add(i));(x.talk||[]).forEach(i=>talk.add(i));mergeMet(x.met);Object.assign(came,x.came||{})}
 /* ---------- persistence of personal lists ---------- */
 let prefWriting=Promise.resolve();
 function savePrefs(){
-  try{localStorage.setItem("nexy27-plan",JSON.stringify([...fav]));localStorage.setItem("nexy27-talk",JSON.stringify([...talk]));localStorage.setItem("nexy-met",JSON.stringify(met))}catch(e){}
-  if(meP){clearTimeout(savePrefs.t);savePrefs.t=setTimeout(()=>{const body={plan:[...fav],talk:[...talk],met,seen:noticeSeen};
+  try{localStorage.setItem("nexy27-plan",JSON.stringify([...fav]));localStorage.setItem("nexy27-talk",JSON.stringify([...talk]));localStorage.setItem("nexy-met",JSON.stringify(met));localStorage.setItem("nexy-came",JSON.stringify(came))}catch(e){}
+  if(meP){clearTimeout(savePrefs.t);savePrefs.t=setTimeout(()=>{const body={plan:[...fav],talk:[...talk],met,came,seen:noticeSeen};
     prefWriting=prefWriting.then(()=>api("prefs",body)).catch(()=>{})},600)}
 }
 
@@ -1333,7 +1338,7 @@ const FAQ=[["アプリに登録したら、参加申込は終わり？","いい�
     ["途中から来たり、途中で帰ったりしてもいい？","いつでも入退場できます。再入場は名札を見せてください。"],
     ["お昼ごはんはどうする？","12:10–13:10が昼休憩です。食べる場所は決まりしだい、このアプリでお知らせします。"],
     ["持ち物は？","申込時のQR（スマホでOK）、筆記用具（ワークショップに参加する人）、上着（会場が冷えることがあります）。"],
-    ["メンバー一覧の情報は誰が見られる？","NEXY SUMMIT 2027のメンバーと運営だけです。メールアドレスは登録しません。SNSは載せたい人だけが載せます。消したいときはいつでも自分で削除できます。"],
+    ["メンバー一覧の情報は誰が見られる？","NEXY SUMMIT 2027のメンバーと運営だけです。メールアドレスの登録は任意で、メンバーにも運営にも見えません。SNSは載せたい人だけが載せます。消したいときはいつでも自分で削除できます。"],
     ["写真に写りたくない","受付で伝えてください。"]];
 const TABS=[["home","ホーム"],["people","メンバー"],["staff","運営"],["my","マイページ"]];
 const EVTABS=["ev","prog","map"];
@@ -1346,14 +1351,73 @@ const EVENTS=[{...YORU,id:"yoru0117",date:"2027.1.17 SUN",day:"1月17日（日�
   {id:"summit27",tab:"ev",name:"NEXY SUMMIT 2027",date:"2027.3.26 FRI",at:EVENT,end:new Date("2027-03-26T17:00:00+09:00"),place:"大田区産業プラザPiO",by:"学生団体NEXY",entry:"",c:"#40BCB8"}];
 const evDay=e=>new Date(+e.at+9*3600e3).toISOString().slice(0,10);
 const evLeft=e=>Math.round((Date.parse(evDay(e))-Date.parse(todayJ()))/864e5);
-const evNow=()=>{const e=EVENTS.find(x=>evDay(x)===todayJ());return e?e.name:""};
+// 会場のQRを読んだ日だけ、「話した」の記録にイベント名が付く
+const evToday=()=>EVENTS.find(x=>evDay(x)===todayJ()&&came[x.id]);
+const evNow=()=>{const e=evToday();return e?e.name:""};
 const evWhen=e=>new Date()>e.end?"開催済み":evLeft(e)===0?"<b>今日</b>":`あと<b>${evLeft(e)}</b>日`;
 function openEvent(id){const e=EVENTS.find(x=>x.id===id);if(!e)return;const past=new Date()>e.end;
   openSheet(`<span class="evs-d" style="--ec:${e.c}">${e.day}</span><h3>${esc(e.name)}</h3>${e.sp?`<p style="font-weight:900;color:var(--orange);font-size:14px">${esc(e.sp)}</p>`:""}
     <p class="d" style="margin-top:6px">高校生・大学生が集まり、活動・悩み・将来を本音で語り合う会です。1人での参加も歓迎です。</p>
     <div class="panel kv" style="margin-top:12px"><div><span>時間</span><span>${e.time}</span></div><div><span>会場</span><span>${esc(e.addr)}</span></div><div><span>行き方</span><span>${esc(e.way)}</span></div><div><span>参加費</span><span>${esc(e.fee)}</span></div><div><span>対象</span><span>高校生・大学生</span></div></div>
-    ${past?'<div class="entry"><b>この回は終了しました</b></div>':entryHTML(e)}
+    ${came[e.id]?cameHTML(e):past?'<div class="entry"><b>この回は終了しました</b></div>':entryHTML(e)}
     <div class="acts"><a class="btn s" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(e.map)}" target="_blank" rel="noopener">地図を開く</a><a class="btn s" href="/yoru.html" target="_blank" rel="noopener">くわしく見る</a></div>`,e.name)}
+const cameHTML=e=>`<div class="entry came"><b>✓ 参加を記録しました</b><span>この回で「話した」を押した人には、イベント名も残ります。</span><button class="btn o" data-here="${e.id}">来ている人を見る</button></div>`;
+function hereRows(ev,q){q=(q||"").trim().toLowerCase();const ids=new Set(hereIds[ev]||[]);const all=people.filter(p=>ids.has(p.id)&&p.id!==uid),l=all.filter(p=>!q||[p.name,p.title,p.doing,p.want].join(" ").toLowerCase().includes(q));
+  if(!all.length)return `<p class="shm-e">まだ、ほかの人はいません。会場のQRを読んだ人が、ここに出ます。</p>`;
+  if(!l.length)return `<p class="shm-e">見つかりません</p>`;
+  return `<p class="shm-l">${all.length}人（あなたを除く）</p>`+l.slice(0,60).map(x=>{const m=met[x.id];return `<div class="shm-r">${avatar(x,"")}<button class="here-p" data-person="${esc(x.id)}"><b>${esc(x.name)}</b><span>${esc(x.title||"")}</span></button><button class="${m?"on":""}" aria-pressed="${!!m}" data-metq="${esc(x.id)}">${m?"✓ 話した":"話した"}</button></div>`}).join("")+(l.length>60?`<p class="shm-e">ほか${l.length-60}人。名前で探してください</p>`:"")}
+async function openHere(ev){const e=EVENTS.find(x=>x.id===ev);if(!e)return;
+  openSheet(`<h3>${evDay(e)===todayJ()&&new Date()<e.end?"来ている人":"この回に来た人"}</h3><p class="note">${esc(e.name)}（${e.date}）で、会場のQRを読んだ人だけが見られます。</p>
+    <div class="search" style="margin-top:10px">${SEARCH}<input id="hq" type="search" placeholder="名前・やっていることで探す" aria-label="来ている人を検索"></div><div class="shm" id="hereRes" data-ev-id="${ev}"><p class="shm-e">読み込み中…</p></div>`,"来ている人");
+  try{hereIds[ev]=(await api("here",{ev})).ids;if(hereIds[ev].some(i=>!people.some(p=>p.id===i)))await loadPeople();const b=$("hereRes");if(b)b.innerHTML=hereRows(ev,$("hq").value)}
+  catch(x){const b=$("hereRes");if(b)b.innerHTML=`<p class="shm-e">${esc(x.message)}</p>`}}
+/* 会場QR：/app?ev=…&k=… で開く。登録やブラウザの開き直しをはさんでも続けられるよう、この端末に控える */
+let pend=null;
+(()=>{const q=new URLSearchParams(location.search),ev=q.get("ev"),k=q.get("k");try{
+  if(ev&&k&&EVENTS.some(e=>e.id===ev)){pend={ev,k:k.slice(0,40)};sessionStorage.setItem("nexy-pend",JSON.stringify(pend));history.replaceState(null,"",location.pathname)}
+  else pend=JSON.parse(sessionStorage.getItem("nexy-pend"))}catch(e){}})();
+const dropPend=()=>{pend=null;try{sessionStorage.removeItem("nexy-pend")}catch(e){}};
+const extURL=()=>`${location.origin+location.pathname}?openExternalBrowser=1${pend?`&ev=${encodeURIComponent(pend.ev)}&k=${encodeURIComponent(pend.k)}`:""}`;
+function openCheckin(){if(!pend)return;const e=EVENTS.find(x=>x.id===pend.ev);if(!e){dropPend();return}
+  if(came[e.id]){dropPend();openHere(e.id);return}
+  const [,m,d]=evDay(e).split("-"),day=`${+m}月${+d}日`;
+  if(evDay(e)!==todayJ()){dropPend();openSheet(`<span class="evs-d" style="--ec:${e.c}">${day}</span><h3>${esc(e.name)}のQRです</h3><p class="d">このQRは、${day}の当日だけ使えます。${evDay(e)>todayJ()?"当日、会場でもう一度読み取ってください。":""}</p><div class="acts"><button class="btn s full" data-close="1">閉じる</button></div>`,e.name);return}
+  if(!myProfile()){openSheet(`<span class="evs-d" style="--ec:${e.c}">${day}</span><h3>${esc(e.name)}へようこそ</h3><p class="d">メンバー登録をすると、いま会場に来ている人が見られて、話した人を残せます。</p>${inAppNote()}
+      <button class="btn o" data-reg="1" style="width:100%;min-height:52px;margin-top:14px">メンバー登録（1分・メール不要）</button><button class="btn s" data-restore="1" style="width:100%;margin-top:8px">前に登録した人はこちら</button>`,e.name);return}
+  openSheet(`<span class="evs-d" style="--ec:${e.c}">${day}</span><h3>${esc(e.name)}へようこそ</h3><p class="d">参加を記録すると、いま会場に来ている人が見られます。「話した」を押した人には、このイベント名が残ります。</p>
+    <div class="tip">あなたのカードも、同じ回に来た人に「来ている人」として表示されます。</div><p class="err" id="ciErr" role="alert"></p>
+    <button class="btn o" id="ciGo" style="width:100%;min-height:52px;margin-top:8px">参加を記録する</button>`,e.name);
+  $("ciGo").onclick=async()=>{const b=$("ciGo");b.disabled=true;b.textContent="記録中…";
+    try{const r=await api("checkin",pend);came[e.id]=1;hereIds[e.id]=r.ids;for(const k in met)if(met[k].d===todayJ()&&!met[k].w)met[k].w=e.name;dropPend();savePrefs();render();openHere(e.id)}
+    catch(x){if($("ciErr")){$("ciErr").textContent=x.message;b.disabled=false;b.textContent="もう一度記録する"}}}}
+/* メールで戻る（任意）：mode link＝登録 / back＝戻る */
+async function enterCard(r){setMe(r);dropDraft();lsDel("nexy27-codewait");mergePrefs(r.prefs);savePrefs();await loadPeople();closeSheet();render();toast("おかえりなさい、"+r.me.name+"さん");if(pend)setTimeout(openCheckin,300)}
+let mlEmail="";
+function openMail(mode,step,after){const link=mode==="link";
+  if(step==="code"){openSheet(`<h3>メールの6桁を入力</h3><p class="note">${link?`<b>${esc(mlEmail)}</b> に送りました。`:`<b>${esc(mlEmail)}</b> で登録があれば、メールが届きます。`}10分間有効です。迷惑メールフォルダも確認してください。</p>
+      <form id="mlForm" novalidate><div class="fld"><label for="mlIn">6桁のコード</label><input class="mlin c6" id="mlIn" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6"></div><p class="err" id="mlErr" role="alert"></p><button class="btn o" id="mlGo" type="submit" style="width:100%">${link?"登録する":"カードに戻る"}</button></form>
+      <div class="acts"><button class="btn s" id="mlBack">アドレスを直す</button><button class="btn s" id="mlRe">送り直す</button></div>${link?"":`<p class="note" style="margin-top:12px">届かないときは、メールを登録していないか、別のアドレスで登録した可能性があります。</p>`}`,"メールの確認");
+    const inp=$("mlIn");let busy=false;const go=async()=>{if(busy)return;const c=inp.value.replace(/\D/g,"");if(c.length!==6){$("mlErr").textContent="6桁の数字を入れてください";return}
+      busy=true;$("mlErr").textContent="";$("mlGo").disabled=true;
+      try{const r=await api("mail_verify",{email:mlEmail,code:c,mode});if(r.other){mailOther(r.tok,after);return}if(link)mailDone(after);else await enterCard(r)}
+      catch(x){busy=false;if($("mlErr")){$("mlErr").textContent=x.message;$("mlGo").disabled=false;inp.select()}}};
+    setTimeout(()=>{if($("mlIn"))$("mlIn").focus()},250);
+    inp.addEventListener("input",()=>{inp.value=inp.value.replace(/[０-９]/g,c=>String.fromCharCode(c.charCodeAt(0)-0xfee0)).replace(/\D/g,"").slice(0,6);if(inp.value.length===6)go()});
+    $("mlForm").addEventListener("submit",e=>{e.preventDefault();go()});$("mlBack").onclick=()=>openMail(mode,null,after);
+    $("mlRe").onclick=async()=>{const b=$("mlRe");b.disabled=true;try{await api("mail_start",{email:mlEmail,mode});toast("送り直しました。前のメールから1分以内のときは届きません")}catch(x){if($("mlErr"))$("mlErr").textContent=x.message}b.disabled=false};return}
+  openSheet(`<h3>${link?"メールでも戻れるようにする":"メールで戻る"}</h3><p class="d" style="margin-top:4px">${link?"登録しておくと、引き継ぎコードをなくしても、メールで自分のカードに戻れます。":"メールを登録したことがある人だけ使えます。"}</p>
+    <form id="mlForm" novalidate><div class="fld"><label for="mlIn">メールアドレス</label><input class="mlin" id="mlIn" type="email" inputmode="email" autocomplete="email" autocapitalize="off" value="${esc(mlEmail)}" placeholder="例：taro@example.com"></div>
+    <p class="err" id="mlErr" role="alert"></p><button class="btn o" id="mlGo" type="submit" style="width:100%">確認のメールを送る</button></form>
+    ${link?`<button class="btn s" data-close="1" style="width:100%;margin-top:8px">${after?"今はしない":"閉じる"}</button><p class="note" style="margin-top:12px">メンバーにも運営にも見えません。アプリには、元のアドレスに戻せない形で保存します。カードに戻るとき以外、メールは送りません。</p>`:`<button class="btn s" data-restore="1" style="width:100%;margin-top:8px">引き継ぎコードで戻る</button>`}`,link?"メールの登録":"メールで戻る");
+  $("mlForm").addEventListener("submit",async e=>{e.preventDefault();const em=$("mlIn").value.trim();if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em)){$("mlErr").textContent="メールアドレスの形を確認してください";return}
+    $("mlErr").textContent="";$("mlGo").disabled=true;$("mlGo").textContent="送信中…";mlEmail=em;
+    try{await api("mail_start",{email:em,mode});if($("mlForm"))openMail(mode,"code",after)}catch(x){if(!$("mlErr"))return;if(x.status===429&&/1分/.test(x.message)){openMail(mode,"code",after);return}$("mlErr").textContent=x.message;$("mlGo").disabled=false;$("mlGo").textContent="確認のメールを送る"}})}
+function mailDone(){myMail=true;closeSheet();render();toast("メールを登録しました。コードをなくしても戻れます")}
+function mailOther(tok){openSheet(`<h3>前に登録したカードがあります</h3><p class="d">このメールは、別のカードに登録されています。どちらを使いますか？</p><p class="err" id="moErr" role="alert"></p>
+    <button class="btn o" id="moOld" style="width:100%;min-height:52px">前のカードに戻る</button><p class="note" style="margin:6px 2px 14px">いまのカードは削除します。元に戻せません。</p>
+    <button class="btn s" id="moNew" style="width:100%;min-height:52px">いまのカードを使う</button><p class="note" style="margin:6px 2px 0">メールは、いまのカードに付け替えます。前のカードは残ります。</p>`,"カードの選択");
+  const go=use=>async()=>{$("moOld").disabled=$("moNew").disabled=true;try{const r=await api("mail_choose",{tok,use});if(use==="old")await enterCard(r);else mailDone()}catch(x){if($("moErr")){$("moErr").textContent=x.message;$("moOld").disabled=$("moNew").disabled=false}}};
+  $("moOld").onclick=go("old");$("moNew").onclick=go("new")}
 function entryHTML(e){return e.entry?`<div class="entry"><b>参加には申込が必要です</b><span>アプリに登録しただけでは、申込になりません。</span><a class="btn o" href="${esc(e.entry)}" target="_blank" rel="noopener">参加を申し込む</a></div>`
   :`<div class="entry"><b>${e.id==="summit27"?"参加申込は2027年1月に始まる予定です":"参加申込は近日受付開始です"}</b><span>アプリに登録しただけでは、申込になりません。始まったらInstagramでお知らせします。</span><a class="btn o" href="${IG_URL}" target="_blank" rel="noopener">NEXYのInstagramを見る</a></div>`}
 
@@ -1571,8 +1635,9 @@ function vHome(){
     <h1 class="hub-t" aria-label="「やりたい」を、ひとりにしない"><span class="wrow" aria-hidden="true"><span class="wb" id="heroWord">${esc(heroWords()[0])}</span></span><span class="rest" aria-hidden="true">を、ひとりにしない</span></h1>
     <p>イベントで出会った人と、そのあともつながっていられる場所です。</p>
     <div class="go">${mine?`<button class="btn o" data-show="1">カードを見せる</button><button class="btn s" data-tab="people">メンバーを見る</button>`:`<button class="btn o" data-reg="1">メンバー登録（1分・メール不要）</button>`}</div>
-    ${mine?"":`<button data-restore="1" style="display:block;width:100%;min-height:44px;margin-top:8px;border-radius:12px;background:rgba(255,255,255,.92);color:#02102B;font-size:13px;font-weight:800;text-align:center">前に登録した人はこちら（コードで戻る）</button>`}
+    ${mine?"":`<button data-restore="1" style="display:block;width:100%;min-height:44px;margin-top:8px;border-radius:12px;background:rgba(255,255,255,.92);color:#02102B;font-size:13px;font-weight:800;text-align:center">前に登録した人はこちら（コード・メールで戻る）</button>`}
   </section>
+  ${evToday()?`<section class="sec">${cameHTML(evToday())}</section>`:""}
   <section class="sec"><div class="sec-h"><h2>イベント</h2></div><div class="evlist">${evSorted().map(evCard).join("")}</div></section>
   <section class="sec"><div class="sec-h"><h2>最近動いている人</h2><button data-tab="people">一覧を見る</button></div>
     ${!isMember()&&peopleState==="ready"?lockHTML(true):recent.length?`<div class="facerow">${recent.map(p=>`<button class="face" data-person="${esc(p.id)}">${avatar(p,"s")}<span>${esc(p.name)}</span></button>`).join("")}</div>`:
@@ -1600,7 +1665,7 @@ function vEvent(){
     <div class="go">${mine?`<button class="btn s" data-tab="people">メンバーを見る</button>`:`<button class="btn o" data-reg="1">メンバー登録</button>`}<button class="btn p" data-tab="prog">プログラム</button></div>
   </section>`;
   return top+`
-  ${dayMode()||new Date()>EVENT?"":`<section class="sec">${entryHTML(EVENTS.find(x=>x.id==="summit27"))}</section>`}
+  ${came.summit27?`<section class="sec">${cameHTML(EVENTS.find(x=>x.id==="summit27"))}</section>`:dayMode()||new Date()>EVENT?"":`<section class="sec">${entryHTML(EVENTS.find(x=>x.id==="summit27"))}</section>`}
   ${next.length&&!dayMode()?`<section class="sec"><div class="sec-h"><h2>あなたの予定</h2><button data-tab="my">すべて</button></div><div class="cards">${next.map(x=>cardHTML(x)).join("")}</div></section>`:""}
   ${mine?`<section class="sec"><div class="sec-h"><h2>あなたのカード</h2><button data-tab="my">マイページ</button></div>
     <div class="mine-row">${avatar(mine,"")}<div><b>${esc(mine.name)}</b><span>${esc(mine.title)}</span></div><button class="btn o" data-show="1">見せる</button></div></section>`:`<section class="sec"><div class="sec-h"><h2>登録するとできること</h2></div>${benefitsHTML()}
@@ -1708,7 +1773,9 @@ function vMy(){
       <div class="panel plist">${ml.map(x=>{const m=met[x.id];const s=[x.name,x.title,m.n,m.w].join(" ").toLowerCase();
       return `<div class="prow"${q&&!s.includes(q)?" hidden":""} data-s="${esc(s)}">${avatar(x,"")}<button data-person="${esc(x.id)}"><b>${esc(x.name)}</b><span>${fmtD(m.d)}${m.w?"・"+esc(m.w):""}${m.n?"　"+esc(m.n):""}</span></button></div>`}).join("")}</div>`:
       `<div class="empty"><span>相手のカードを開いて「この人と話した」を押すと、日付つきでここに残ります。</span><button class="btn s" data-tab="people">メンバーを見る</button></div>`}</section>`;
-  return hero+stLink+stats+metSec+`
+  const cl=EVENTS.filter(e=>came[e.id]);
+  const cameSec=cl.length?`<section class="sec"><div class="sec-h"><h2>参加したイベント</h2></div><div class="panel plist">${cl.map(e=>`<div class="prow"><button data-here="${e.id}"><b>${esc(e.name)}</b><span>${e.date}・来た人を見る</span></button></div>`).join("")}</div></section>`:"";
+  return hero+stLink+stats+metSec+cameSec+`
   <section class="sec" id="mTalk"><div class="sec-h"><h2>話したい人 <span class="note">${tl.length}人</span></h2>${tl.length?'<button data-tab="people" data-ptag="talk">一覧で見る</button>':""}</div>
     ${tl.length?`<div class="panel plist">${tl.map(p=>`<div class="prow">${avatar(p,"")}<button data-person="${esc(p.id)}"><b>${esc(p.name)}</b><span>${esc(p.title)}</span></button>
       <button class="heart" aria-label="話したい人から外す" aria-pressed="true" data-talk="${esc(p.id)}">${HEART}</button></div>`).join("")}</div>`:
@@ -1716,7 +1783,7 @@ function vMy(){
   <section class="sec" id="mPlan"><div class="sec-h"><h2>SUMMITの予定 <span class="note">${plan.length}件</span></h2></div>
     ${plan.length?(c.size?'<p class="warn">時間が重なっている予定があります（オレンジ枠）</p>':"")+timeline(plan,c):
       `<div class="empty"><span>プログラムの星を押すと、時間順に並びます。</span><button class="btn s" data-tab="prog">プログラムを見る</button></div>`}</section>
-  ${mine?`<section class="sec"><div class="panel codesec" style="display:grid;gap:8px"><b style="font-size:15px">引き継ぎコード（なくすと戻れません）</b><span class="note">機種変更・別のブラウザ・履歴を消したときは、このコードでしか今のカードに戻れません。まだ保存していない人は、今すぐスクリーンショットしてください。</span><button class="btn o" data-showcode="1">コードを表示して保存する</button></div></section>`:""}
+  ${mine?`<section class="sec"><div class="panel codesec" style="display:grid;gap:8px"><b style="font-size:15px">引き継ぎコード（なくすと戻れません）</b><span class="note">機種変更・別のブラウザ・履歴を消したときは、このコードか、登録したメールでしか今のカードに戻れません。まだ保存していない人は、今すぐスクリーンショットしてください。</span><button class="btn o" data-showcode="1">コードを表示して保存する</button>${myMail?`<b style="font-size:13px;color:var(--teal-deep)">✓ メールでも戻れます</b><button class="note" data-mail="link" style="text-decoration:underline;min-height:36px;text-align:left">別のメールに変える</button>`:`<button class="btn s" data-mail="link">メールでも戻れるようにする</button>`}</div></section>`:""}
   <section class="sec"><div class="panel a2hs"><b style="font-size:14px">ホーム画面に追加</b><span class="note">アプリのように開けて、会場で電波が弱くてもプログラムとマップを見られます。</span><button class="btn s" data-a2hs="1">追加のしかた</button></div></section>
   <p style="text-align:center;margin-top:18px">${isAdmin?'<button class="note" data-tab="admin" style="text-decoration:underline;min-height:40px">管理画面を開く</button>':'<button class="note" data-admlogin="1" style="text-decoration:underline;min-height:40px">管理画面（お知らせ送信）の方はこちら</button>'}</p>`;
 }
@@ -1800,7 +1867,7 @@ function openRegister(confirmDel){
   const prev=curPh?`<img class="av m" id="phPrev" src="${curPh}" alt="選んだ写真">`:`<span class="av m" id="phPrev" aria-hidden="true">${esc((p.name||"?").charAt(0)||"?")}</span>`;
   openSheet(`<h3>${myProfile()?"カードを編集":"メンバー一覧に登録"}</h3><p class="note">メールアドレスは不要です。ここに書いた内容はメンバーと運営だけが見られます。</p>${inAppNote()}
   ${myProfile()?"":`<div class="tip" style="margin-top:10px">登録すると、メンバー一覧とやりたいウォールに載り、当日は「カードを見せる」で自己紹介ができます。一度登録すれば、次からは開くだけで使えます。<br><b>イベントの参加申込は、これとは別に必要です。</b></div>
-  <button type="button" class="lnk" data-restore="1" style="width:100%;margin-top:8px">前に登録した人はこちら（引き継ぎコードで戻る）</button>`}
+  <button type="button" class="lnk" data-restore="1" style="width:100%;margin-top:8px">前に登録した人はこちら（コード・メールで戻る）</button>`}
   <form id="regForm" novalidate>
     <div class="fld"><label for="phIn">顔写真<em>任意</em></label>
       <div class="photo">${prev}<div class="ctl"><span class="btn s filebtn">写真を選ぶ<input id="phIn" type="file" accept="image/*" aria-label="顔写真を選ぶ"></span>
@@ -1853,7 +1920,7 @@ async function onSave(e){
   const btn=$("fSave");btn.disabled=true;btn.textContent="保存中…";
   const isNew=!myProfile();
   if(myProfile())v.open=!!myProfile().open;
-  const payload={profile:v,prefs:{plan:[...fav],talk:[...talk],met,seen:noticeSeen}};if(photoChanged)payload.photo=draftPhoto||"";
+  const payload={profile:v,prefs:{plan:[...fav],talk:[...talk],met,came,seen:noticeSeen}};if(photoChanged)payload.photo=draftPhoto||"";
   try{const r=await api("register",payload);setMe(r);dropDraft();await loadPeople();pcardLink();
     closeSheet();tab="people";render();if(r.created){lsSet("nexy27-codewait","1");setTimeout(showShot,260)}else toast(isNew?"登録しました":"保存しました");}
   catch(x){btn.disabled=false;btn.textContent="もう一度保存する";err.textContent=x.message}
@@ -1863,11 +1930,13 @@ async function onSave(e){
 document.addEventListener("click",async e=>{
   if(e.target.closest("a[href]"))return;
   if(e.target.matches(".scrim")||e.target.closest("[data-close]")){if(document.querySelector("#sheetRoot .shot")||(e.target.matches(".scrim")&&$("regForm")))return;closeSheet();return}
-  const t=e.target.closest("[data-staff-add],[data-staff-rm],[data-staff-rm-yes],[data-mapzoom],[data-restore],[data-ev],[data-showcode],[data-codeimg],[data-copycode],[data-admlogin],[data-admlogout],[data-a2hs],[data-notices],[data-adm-kind],[data-adm-check],[data-adm-back],[data-adm-send],[data-adm-ndel],[data-adm-ndel-yes],[data-adm-pdel],[data-adm-pdel-yes],[data-preview],[data-vfocus],[data-okswitch],[data-jump],[data-ai],[data-aiq],[data-tab],[data-pv],[data-theme-go],[data-pf],[data-kf],[data-show],[data-unshow],[data-mv],[data-now],[data-star],[data-star2],[data-open],[data-zone],[data-ptag],[data-talk],[data-talk2],[data-met],[data-metq],[data-person],[data-reg],[data-rmphoto],[data-delask],[data-delme],[data-modask],[data-moddel],[data-pclogin]");if(!t)return;
+  const t=e.target.closest("[data-staff-add],[data-staff-rm],[data-staff-rm-yes],[data-mapzoom],[data-restore],[data-here],[data-mail],[data-ev],[data-showcode],[data-codeimg],[data-copycode],[data-admlogin],[data-admlogout],[data-a2hs],[data-notices],[data-adm-kind],[data-adm-check],[data-adm-back],[data-adm-send],[data-adm-ndel],[data-adm-ndel-yes],[data-adm-pdel],[data-adm-pdel-yes],[data-preview],[data-vfocus],[data-okswitch],[data-jump],[data-ai],[data-aiq],[data-tab],[data-pv],[data-theme-go],[data-pf],[data-kf],[data-show],[data-unshow],[data-mv],[data-now],[data-star],[data-star2],[data-open],[data-zone],[data-ptag],[data-talk],[data-talk2],[data-met],[data-metq],[data-person],[data-reg],[data-rmphoto],[data-delask],[data-delme],[data-modask],[data-moddel],[data-pclogin]");if(!t)return;
   const d=t.dataset;
   if(d.pclogin){pcFromMy=true;closeSheet();tab="staff";render();window.scrollTo(0,0);return}
   if(d.restore){openRestore();return}
   if(d.ev){openEvent(d.ev);return}
+  if(d.here){openHere(d.here);return}
+  if(d.mail){openMail(d.mail);return}
   if(d.showcode){showCode();return}
   if(d.codeimg){try{const u=codeImage();$("codeImgBox").innerHTML=`<img class="codeimg" src="${u}" alt="引き継ぎコードの画像"><p class="note" style="text-align:center;margin-top:6px">スマホは画像を長押しして「写真に保存」。パソコンは下のボタンで保存できます。</p><a class="btn s full codedl" download="NEXY_引き継ぎコード.png" href="${u}" style="margin-top:6px;width:100%">画像をダウンロード</a>`}catch(x){toast("画像にできませんでした。スクリーンショットしてください")}return}
   if(d.copycode){const c=myCode||"";try{await navigator.clipboard.writeText(c);toast("コードをコピーしました")}catch(x){const el=$("codeTxt");if(el){const r=document.createRange();r.selectNodeContents(el);const sl=getSelection();sl.removeAllRanges();sl.addRange(r)}toast("コードを長押ししてコピーしてください")}return}
@@ -1908,7 +1977,7 @@ document.addEventListener("click",async e=>{
   else if(d.star){e.stopPropagation();popId=d.star;fav.has(d.star)?fav.delete(d.star):fav.add(d.star);savePrefs();renderMain()}
   else if(d.star2){fav.has(d.star2)?fav.delete(d.star2):fav.add(d.star2);savePrefs();renderMain();openSession(d.star2)}
   else if(d.talk){e.stopPropagation();popId=d.talk;const had=talk.has(d.talk);had?talk.delete(d.talk):talk.add(d.talk);savePrefs();renderMain();if(!had)toast("追加しました。相手には通知されません")}
-  else if(d.metq){const k=d.metq;if(met[k])delete met[k];else met[k]={d:todayJ(),w:evNow(),n:""};savePrefs();const r=$("sqRes"),i=$("sq");if(r)r.innerHTML=sqHTML(i?i.value:"");return}
+  else if(d.metq){const k=d.metq;if(met[k])delete met[k];else met[k]={d:todayJ(),w:evNow(),n:""};savePrefs();const r=$("sqRes"),i=$("sq"),h=$("hereRes");if(r)r.innerHTML=sqHTML(i?i.value:"");if(h)h.innerHTML=hereRows(h.dataset.evId,$("hq").value);return}
   else if(d.met){if(met[d.met])delete met[d.met];else met[d.met]={d:todayJ(),w:evNow(),n:""};savePrefs();renderMain();openPerson(d.met)}
   else if(d.talk2){talk.has(d.talk2)?talk.delete(d.talk2):talk.add(d.talk2);savePrefs();renderMain();openPerson(d.talk2)}
   else if(d.open){openSession(d.open)}
@@ -1918,12 +1987,13 @@ document.addEventListener("click",async e=>{
   else if(d.person){openPerson(d.person)}
   else if(d.rmphoto){draftPhoto="";photoChanged=true;const pv=$("phPrev");const sp=document.createElement("span");sp.className="av m";sp.id="phPrev";sp.textContent=($("fName").value||"?").charAt(0);pv.replaceWith(sp);t.remove()}
   else if(d.delask){openRegister(true)}
-  else if(d.delme){try{await api("delete_me",{});meP=null;uid=null;myCode=null;lsDel("nexy27-code");lsDel("nexy27-codewait");dropDraft();await loadPeople();closeSheet();render();toast("カードを削除しました")}catch(x){$("fErr").textContent=x.message}}
+  else if(d.delme){try{await api("delete_me",{});meP=null;uid=null;myCode=null;myMail=false;came={};savePrefs();lsDel("nexy27-code");lsDel("nexy27-codewait");dropDraft();await loadPeople();closeSheet();render();toast("カードを削除しました")}catch(x){$("fErr").textContent=x.message}}
   else if(d.modask){openPerson(d.modask,true)}
   else if(d.moddel){try{await api("person_delete",{id:d.moddel});talk.delete(d.moddel);savePrefs();closeSheet();await loadPeople();toast("削除しました")}catch(x){toast(x.message)}}
 });
 document.addEventListener("change",e=>{const k=e.target.dataset&&e.target.dataset.metnote;if(k&&met[k]){met[k].n=e.target.value.trim().slice(0,80);savePrefs();if(tab==="my")renderMain()}});
-document.addEventListener("input",e=>{if(e.target.id==="sq"){const r=$("sqRes");if(r)r.innerHTML=sqHTML(e.target.value);return}
+document.addEventListener("input",e=>{if(e.target.id==="hq"){const h=$("hereRes");if(h)h.innerHTML=hereRows(h.dataset.evId,e.target.value);return}
+  if(e.target.id==="sq"){const r=$("sqRes");if(r)r.innerHTML=sqHTML(e.target.value);return}
   if(e.target.id==="mq"){mq=e.target.value;const q=mq.trim().toLowerCase();document.querySelectorAll("#mMet .prow").forEach(r=>r.hidden=!!q&&!r.dataset.s.includes(q));return}
   if(e.target.id==="pq"){pq=e.target.value;renderMain()}
   else if(e.target.id==="aT")admTitle=e.target.value;else if(e.target.id==="aB")admBody=e.target.value;
@@ -2727,10 +2797,10 @@ render();
 /* ---------- code, restore, admin login, add to home ---------- */
 function showCode(){if(!myCode)return;
   openSheet(`<h3>引き継ぎコード</h3>
-    <div class="codewarn"><b>この画面を、今すぐスクリーンショットしてください</b><span>機種変更・別のブラウザ・履歴を消したときは、このコードでしか戻れません。運営も代わりに調べられません。</span></div>
+    <div class="codewarn"><b>この画面を、今すぐスクリーンショットしてください</b><span>機種変更・別のブラウザ・履歴を消したときは、このコードか、登録したメールでしか戻れません。運営も代わりに調べられません。</span></div>
     <div class="codebox big"><small>あなたの引き継ぎコード</small><span id="codeTxt">${esc(myCode)}</span></div>
     <div class="acts"><button class="btn o" data-codeimg="1">画像にして保存</button><button class="btn s" data-copycode="1">コピーする</button></div>
-    <div id="codeImgBox"></div><div class="acts"><button class="btn s full" data-close="1">閉じる</button></div>
+    <div id="codeImgBox"></div>${myMail?`<div class="tip">✓ メールでも戻れます</div>`:`<button class="btn s" data-mail="link" style="width:100%;margin-top:8px">メールでも戻れるようにする</button>`}<div class="acts"><button class="btn s full" data-close="1">閉じる</button></div>
     <p class="note" style="margin-top:10px">このコードを人に教えると、あなたのカードを編集できてしまいます。人には見せないでください。</p>`,"引き継ぎコード")}
 // 登録した直後：10秒の秒読みでスクショをうながす。「撮りました」を押すまで閉じられず、途中でページを閉じた人には次に開いたときもう一度出す
 const SHOT_SEC=10;let shotTimer=0;
@@ -2743,7 +2813,7 @@ function showShot(){if(!myCode)return;clearInterval(shotTimer);
     <div class="acts"><button class="btn s" data-codeimg="1">画像にして保存</button><button class="btn s" data-copycode="1">コピーする</button></div>
     <div id="codeImgBox"></div>`,"引き継ぎコードのスクリーンショット");
   const x=document.querySelector("#sheetRoot .sheet .x");if(x)x.remove();
-  $("shotDone").onclick=()=>{clearInterval(shotTimer);lsDel("nexy27-codewait");closeSheet();toast("右上の「コード」からいつでも見られます")};
+  $("shotDone").onclick=()=>{clearInterval(shotTimer);lsDel("nexy27-codewait");closeSheet();setTimeout(()=>{if(pend)openCheckin();else if(!myMail)openMail("link",null,1)},260)};
   $("shotAgain").onclick=showShot;
   const end=Date.now()+SHOT_SEC*1000;requestAnimationFrame(()=>{const b=$("shotBar");if(b)b.style.width=(100-100/SHOT_SEC)+"%"});
   shotTimer=setInterval(()=>{const box=$("shotBox");if(!box){clearInterval(shotTimer);return}
@@ -2764,9 +2834,9 @@ function openRestore(){
   openSheet(`<h3>引き継ぎコードで戻る</h3><p class="note">登録したときに表示された12文字のコードを入れてください。</p>
     <form id="rsForm" novalidate><div class="fld"><label for="rsIn">引き継ぎコード</label><input id="rsIn" type="text" autocapitalize="characters" autocomplete="off" spellcheck="false" placeholder="例：K7QF-2M9X-ZP4D" maxlength="20" style="font-size:18px;letter-spacing:.08em;width:100%;border:1px solid var(--line);background:var(--bg);border-radius:10px;padding:12px"></div>
     <p class="err" id="rsErr" role="alert"></p><button class="btn o" type="submit" style="width:100%">戻る</button></form>
+    <button class="btn s" data-mail="back" style="width:100%;margin-top:8px">メールで戻る</button>
     <details class="lost"><summary>コードが見つからないとき</summary><ol><li>スマホの写真アプリで「NEXY」や「引き継ぎ」と検索すると、スクショが見つかることがあります。</li><li>前に登録したスマホ・ブラウザが使えるなら、そこで開くと右上の「コード」から見られます。</li><li>運営メンバーは、「運営」タブにログインするとカードが戻ることがあります。</li><li>どうしても見つからないときは、新しく登録し直してください。古いカードを消したい人は、<a href="${IG_URL}" target="_blank" rel="noopener" style="text-decoration:underline">NEXYのInstagram</a>にDMで名前を送ってください。コードは送らないでください。</li></ol></details>`,"引き継ぎコード");
-  $("rsForm").addEventListener("submit",async e=>{e.preventDefault();$("rsErr").textContent="";try{const r=await api("restore",{code:$("rsIn").value});setMe(r);dropDraft();
-    if(r.prefs){(r.prefs.plan||[]).forEach(i=>fav.add(i));(r.prefs.talk||[]).forEach(i=>talk.add(i));mergeMet(r.prefs.met)}await loadPeople();closeSheet();render();toast("おかえりなさい、"+r.me.name+"さん")}catch(x){$("rsErr").textContent=x.message}})}
+  $("rsForm").addEventListener("submit",async e=>{e.preventDefault();$("rsErr").textContent="";try{const r=await api("restore",{code:$("rsIn").value});await enterCard(r)}catch(x){$("rsErr").textContent=x.message}})}
 function afterStaffLogin(j){isAdmin=true;staffMe=j.staff||null;staffList=null;return loadPeople().then(()=>{closeSheet();tab="admin";render();window.scrollTo(0,0);toast("運営としてログインしました")})}
 function openAdminLogin(step){
   if(step==="pw"){
@@ -2803,10 +2873,10 @@ function openA2HS(){openSheet(`<h3>ホーム画面に追加</h3>${isIOS?`<ol cla
   <div class="acts"><button class="btn s full" data-close="1">閉じる</button></div>`,"ホーム画面に追加")}
 window.addEventListener("beforeinstallprompt",e=>{e.preventDefault();window.__bip=e});
 function inAppNote(){const ua=navigator.userAgent,line=/ Line\//i.test(ua);if(myProfile()||(!line&&!/Instagram|FBAN|FBAV/i.test(ua)))return"";
-  return `<div class="entry"><b>先にブラウザで開き直してください</b><span>${line?"LINE":"Instagramなどのアプリ"}の中で登録すると、次に開いたとき登録が消えたように見えることがあります。</span>${line?`<a class="btn o" href="${location.origin+location.pathname}?openExternalBrowser=1">ブラウザで開き直す</a>`:"<span><b>右上のメニュー（…）→「ブラウザで開く」</b></span>"}</div>`}
+  return `<div class="entry"><b>先にブラウザで開き直してください</b><span>${line?"LINE":"Instagramなどのアプリ"}の中で登録すると、次に開いたとき登録が消えたように見えることがあります。</span>${line?`<a class="btn o" href="${extURL()}">ブラウザで開き直す</a>`:"<span><b>右上のメニュー（…）→「ブラウザで開く」</b></span>"}</div>`}
 function inAppBanner(){const ua=navigator.userAgent;const line=/ Line\//i.test(ua),insta=/Instagram|FBAN|FBAV/i.test(ua);if(!line&&!insta)return;
   const b=document.createElement("div");b.className="inapp";
-  b.innerHTML=line?`LINEの中で開いています。登録を保存するため、<a href="${location.origin+location.pathname}?openExternalBrowser=1">ブラウザで開き直す</a>`:`アプリの中で開いています。右上のメニューから「ブラウザで開く」を選ぶと、登録が保存されます。`;
+  b.innerHTML=line?`LINEの中で開いています。登録を保存するため、<a href="${extURL()}">ブラウザで開き直す</a>`:`アプリの中で開いています。右上のメニューから「ブラウザで開く」を選ぶと、登録が保存されます。`;
   document.querySelector(".top").after(b)}
 
 /* ---------- data loading ---------- */
@@ -2821,18 +2891,18 @@ async function pcardSync(){
   try{const r=await fetch("/api/staff?a=pcard",{credentials:"same-origin",cache:"no-store"});if(!r.ok){pcLinked=false;return false}
     const j=await r.json();
     if(j.code&&normPc(j.code)!==normPc(myCode)){const x=await api("restore",{code:j.code});setMe(x);
-      if(x.prefs){(x.prefs.plan||[]).forEach(i=>fav.add(i));(x.prefs.talk||[]).forEach(i=>talk.add(i));mergeMet(x.prefs.met)}await loadPeople()}
+      mergePrefs(x.prefs);await loadPeople()}
     else if(!j.code&&myCode){await pcardLink()}
     pcLinked=!!(j.code||myCode);return true}catch(e){return false}}
 async function pcardLink(){if(!myCode)return;try{const r=await fetch("/api/staff?a=pcard_link",{method:"POST",credentials:"same-origin",headers:{"content-type":"application/json"},body:JSON.stringify({code:myCode})});if(r.ok)pcLinked=true}catch(e){}}
 async function boot(){
   inAppBanner();
   try{const j=await api("me");apiOK=true;setMe(j);peopleCount=j.count||0;
-    if(j.prefs){(j.prefs.plan||[]).forEach(i=>fav.add(i));(j.prefs.talk||[]).forEach(i=>talk.add(i));mergeMet(j.prefs.met);if(+j.prefs.seen>noticeSeen)noticeSeen=+j.prefs.seen;
+    if(j.prefs){mergePrefs(j.prefs);if(+j.prefs.seen>noticeSeen)noticeSeen=+j.prefs.seen;
       try{localStorage.setItem("nexy27-plan",JSON.stringify([...fav]));localStorage.setItem("nexy27-talk",JSON.stringify([...talk]));localStorage.setItem("nexy-met",JSON.stringify(met))}catch(e){}}
   }catch(e){apiOK=e.status===0?null:false;apiSetup=e.status===503}
   await Promise.all([loadPeople(),loadNotices()]);
-  if(lsGet("nexy27-codewait")&&myCode&&!document.querySelector("#sheetRoot .scrim"))showShot();
+  if(lsGet("nexy27-codewait")&&myCode&&!document.querySelector("#sheetRoot .scrim"))showShot();else if(pend&&!document.querySelector("#sheetRoot .scrim"))openCheckin();
   pcardSync().then(ok=>{if(ok&&tab==="my")render()});
   setInterval(()=>{if(!document.hidden)loadNotices()},90000);
   setInterval(()=>{if(!document.hidden&&(tab==="people"||tab==="admin"))loadPeople()},180000);
